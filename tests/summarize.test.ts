@@ -34,12 +34,15 @@ function stream(chunks: object[]) {
 /** OpenRouter сообщает, когда обнулится лимит, в миллисекундах. */
 const resetIn = (seconds: number) => ({ "x-ratelimit-reset": String(Date.now() + seconds * 1000) });
 
-function apiError(status: number, headers: Record<string, string> = {}) {
-  return new Response(JSON.stringify({ error: { code: status, message: "x" } }), {
+function apiError(status: number, headers: Record<string, string> = {}, metadata?: object) {
+  return new Response(JSON.stringify({ error: { code: status, message: "x", metadata } }), {
     status,
     headers: { "content-type": "application/json", "x-should-retry": "false", ...headers },
   });
 }
+
+/** Модерация отклонила текст. В ответе OpenRouter есть его кусок, в логи он попасть не должен. */
+const flagged = () => apiError(403, {}, { reasons: ["violence"], flagged_input: "Аня подготовит…" });
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -59,7 +62,7 @@ describe("summarizeMeeting", () => {
     await expect(summarizeMeeting("Аня подготовит макет.")).resolves.toEqual(ANSWER);
 
     const request = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
-    expect(request.model).toMatch(/^deepseek\/.+:free$/);
+    expect(request.model).toBe("anthropic/claude-haiku-5.5");
     expect(request.messages[1].content).toContain("Аня подготовит макет.");
     expect(request.response_format.type).toBe("json_schema");
   });
@@ -84,10 +87,12 @@ describe("summarizeMeeting", () => {
 
   it.each([
     ["отказ модели", () => modelReply("", "content_filter"), "refused"],
+    ["отказ модерации", flagged, "refused"],
     ["обрезанный ответ", () => modelReply('{"summary": "Кома', "length"), "bad_answer"],
     ["ответ не по схеме", () => modelReply('{"summary": 1}'), "bad_answer"],
     ["пустой ответ", () => modelReply(""), "bad_answer"],
     ["неверный ключ", () => apiError(401), "not_configured"],
+    ["ключу запрещена модель", () => apiError(403), "not_configured"],
     ["модель убрали", () => apiError(404), "not_configured"],
     ["лимит на минуту", () => apiError(429, resetIn(40)), "busy"],
     ["лимит на день", () => apiError(429, resetIn(6 * 3600)), "daily_limit"],

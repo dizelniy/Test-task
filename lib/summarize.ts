@@ -5,8 +5,8 @@ import { cutJson, readPartial } from "./partial";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
 import { meetingSummarySchema, type MeetingAnswer, type MeetingSummary } from "./schema";
 
-/** Бесплатная версия DeepSeek. Любую другую модель с openrouter.ai/models можно указать в AI_MODEL. */
-const MODEL = process.env.AI_MODEL || "deepseek/deepseek-v4.1-flash-1214:free";
+/** Любую другую модель с openrouter.ai/models можно указать в AI_MODEL. */
+const MODEL = process.env.AI_MODEL || "anthropic/claude-haiku-5.5";
 
 /** Дольше ждать нет смысла: на пятой минуте Vercel оборвёт запрос сам. */
 const TIMEOUT = 240_000;
@@ -27,8 +27,8 @@ type Options = {
 /**
  * Единственное место в проекте, которое знает о языковой модели.
  *
- * Запрос идёт через OpenRouter: у него один адрес и один формат для моделей DeepSeek, OpenAI
- * и Anthropic. Формат тот же, что у OpenAI, поэтому подходит их SDK.
+ * Запрос идёт через OpenRouter: у него один адрес и один формат для моделей Anthropic,
+ * OpenAI и DeepSeek. Формат тот же, что у OpenAI, поэтому подходит их SDK.
  */
 export async function summarizeMeeting(
   transcript: string,
@@ -111,11 +111,14 @@ function toAppError(error: unknown): AppError {
   }
 
   if (error instanceof OpenAI.APIError) {
+    // Саму ошибку не сохраняем: в ней кусок текста встречи, а он не должен попасть в логи.
+    if (isFlagged(error)) return new AppError("refused");
+
     // Если сбой случился посреди ответа, HTTP-статус уже 200, а настоящий лежит в code.
     switch (error.status ?? Number(error.code)) {
       case 401: // неверный ключ
       case 402: // закончились деньги на счёте
-      case 403: // ключу запрещена эта модель
+      case 403: // закончился лимит ключа или ему запрещена эта модель
       case 404: // модель убрали или она недоступна с настройками приватности
         return new AppError("not_configured", { cause: error });
       case 413:
@@ -132,6 +135,11 @@ function toAppError(error: unknown): AppError {
   }
 
   return new AppError("unexpected", { cause: error });
+}
+
+/** Текст отклонила модерация. Код у неё тоже 403, но в ответе перечислены причины. */
+function isFlagged({ error }: InstanceType<typeof OpenAI.APIError>) {
+  return Array.isArray((error as { metadata?: { reasons?: unknown } } | undefined)?.metadata?.reasons);
 }
 
 /**

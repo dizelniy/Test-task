@@ -30,7 +30,7 @@ describe("checkRateLimit", () => {
     const now = 9_000_000;
     for (let i = 0; i < 15; i++) visit("3.3.3.3", now);
 
-    expect(() => checkRateLimit("transcribe", from("3.3.3.3"), now)).not.toThrow();
+    expect(() => checkRateLimit("speech-key", from("3.3.3.3"), now)).not.toThrow();
     expect(() => checkRateLimit("summarize", from("3.3.3.3"), now)).toThrow(/Слишком много/);
   });
 });

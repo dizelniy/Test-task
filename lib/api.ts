@@ -1,5 +1,4 @@
-import { splitRecording } from "./recording";
-import type { MeetingSummary, SummaryEvent } from "./schema";
+import type { MeetingAnswer, MeetingSummary, SummaryEvent } from "./schema";
 
 /**
  * Запросы к нашему серверу. Текст любой ошибки отсюда можно показывать пользователю.
@@ -10,7 +9,7 @@ export async function requestSummary(
   transcript: string,
   signal: AbortSignal,
   onPartial: (result: MeetingSummary) => void,
-): Promise<MeetingSummary> {
+): Promise<MeetingAnswer> {
   const response = await send("/api/summarize", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -32,34 +31,10 @@ export async function requestSummary(
   throw new Error("Связь прервалась, и ответ не дошёл целиком. Повторите запрос.");
 }
 
-export type TranscriptionProgress = { part: number; total: number; text: string };
-
-/** Расшифрованные части записи. Если на пятой случится сбой, повтор начнётся с неё, а не сначала. */
-const finishedParts = new WeakMap<File, string[]>();
-
-/** Превращает запись в текст, часть за частью. */
-export async function requestTranscript(
-  file: File,
-  signal: AbortSignal,
-  onProgress: (progress: TranscriptionProgress) => void,
-): Promise<string> {
-  const texts = finishedParts.get(file) ?? [];
-  finishedParts.set(file, texts);
-
-  for await (const { audio, number, total } of splitRecording(file, texts.length, signal)) {
-    onProgress({ part: number, total, text: texts.join("\n\n") });
-
-    const form = new FormData();
-    form.set("audio", audio);
-    form.set("before", texts.at(-1)?.slice(-400) ?? "");
-    const response = await send("/api/transcribe", { method: "POST", body: form, signal });
-    const { text } = await response.json();
-    texts.push(text);
-  }
-
-  const transcript = texts.join("\n\n").trim();
-  if (!transcript) throw new Error("В записи не слышно речи. Проверьте файл или запишите ещё раз.");
-  return transcript;
+/** Просит временный ключ, с которым запись можно отправить на расшифровку. */
+export async function requestSpeechKey(signal: AbortSignal): Promise<string> {
+  const response = await send("/api/speech-key", { method: "POST", signal });
+  return (await response.json()).key;
 }
 
 class ServerError extends Error {}

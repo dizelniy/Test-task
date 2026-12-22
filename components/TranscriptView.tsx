@@ -1,5 +1,7 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { splitByQuotes, type Range } from "@/lib/quotes";
+import { findSpeakers, SPEAKER_AT_LINE_START } from "@/lib/speakers";
+import { Speakers } from "./Speakers";
 import styles from "./TranscriptView.module.css";
 import ui from "./ui.module.css";
 
@@ -11,13 +13,15 @@ type Props = {
   isLoading: boolean;
   onActivate: (task: number) => void;
   onEdit: (text: string) => void;
+  onRename: (from: string, to: string) => void;
 };
 
 /** Расшифровка в режиме чтения: фразы, из которых взяты задачи, выделены маркером. */
 export const TranscriptView = memo(function TranscriptView(props: Props) {
-  const { text, quotes, activeTask, isLoading, onActivate, onEdit } = props;
+  const { text, quotes, activeTask, isLoading, onActivate, onEdit, onRename } = props;
   const segments = splitByQuotes(text, quotes);
   const hasQuotes = quotes.some(Boolean);
+  const speakers = useMemo(() => findSpeakers(text), [text]);
 
   return (
     <section data-dry className={styles.sheet} aria-label="Расшифровка встречи">
@@ -29,6 +33,8 @@ export const TranscriptView = memo(function TranscriptView(props: Props) {
           </button>
         )}
       </div>
+
+      {!isLoading && speakers.length > 1 && <Speakers speakers={speakers} onRename={onRename} />}
 
       <div
         id="transcript-scroll"
@@ -65,7 +71,7 @@ export const TranscriptView = memo(function TranscriptView(props: Props) {
 
 /** Имена говорящих выделяем: так проще найти, кто что сказал. */
 function Speech({ text }: { text: string }) {
-  return text.split(/^(\p{Lu}[^\n:.!?]{0,40}:)(?=\s)/mu).map((part, i) =>
+  return text.split(SPEAKER_AT_LINE_START).map((part, i) =>
     i % 2 === 1 ? (
       <b key={i} className={styles.speaker}>
         {part}

@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
+import type { SpeechStage } from "@/lib/speech";
 import { water } from "@/lib/water";
 import styles from "./LoadingPanel.module.css";
 
 type Props = {
-  /** Расшифровка записи: какая часть и сколько всего. Нет — модель читает готовый текст. */
-  listening: { part: number; total: number } | null;
+  /** Что происходит с записью. null — модель читает готовый текст. */
+  stage: SpeechStage | null;
   onCancel: () => void;
 };
 
 /** Ожидание: вода уходит, а надпись над водой тёмная, под водой — белая. */
-export function LoadingPanel({ listening, onCancel }: Props) {
+export function LoadingPanel({ stage: speech, onCancel }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const [seconds, setSeconds] = useState(0);
 
@@ -31,9 +32,9 @@ export function LoadingPanel({ listening, onCancel }: Props) {
     [],
   );
 
-  const title = listening ? "Слушаем запись" : "Убираем воду";
-  const text = listening
-    ? describeListening(listening)
+  const title = speech ? "Слушаем запись" : "Убираем воду";
+  const text = speech
+    ? describeSpeech(speech)
     : "Ищем договорённости и задачи. Обычно это занимает меньше минуты.";
 
   return (
@@ -59,8 +60,15 @@ export function LoadingPanel({ listening, onCancel }: Props) {
   );
 }
 
-function describeListening({ part, total }: { part: number; total: number }) {
-  if (total === 0) return "Готовим запись к отправке.";
-  if (total === 1) return "Превращаем речь в текст.";
-  return `Превращаем речь в текст: часть ${part} из ${total}.`;
+function describeSpeech(stage: SpeechStage) {
+  switch (stage.name) {
+    case "preparing":
+      return stage.share > 0
+        ? `Готовим запись: ${Math.round(stage.share * 100)}%.`
+        : "Готовим запись к отправке.";
+    case "sending":
+      return "Отправляем запись.";
+    case "listening":
+      return "Различаем голоса и записываем, кто что сказал. Чем длиннее встреча, тем дольше ждать.";
+  }
 }

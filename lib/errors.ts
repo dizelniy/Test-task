@@ -12,17 +12,9 @@ const ERRORS = {
     status: 413,
     message: "Текст слишком длинный. Разделите его на части и обработайте по очереди.",
   },
-  too_large: {
-    status: 413,
-    message: "Запись слишком большая. Разделите её на части или сожмите в .mp3.",
-  },
   refused: {
     status: 422,
     message: "Модель отказалась обрабатывать этот текст. Проверьте, что вставили расшифровку встречи.",
-  },
-  unreadable_audio: {
-    status: 422,
-    message: "Не получилось прочитать запись. Сохраните её в .mp3 или .m4a и попробуйте снова.",
   },
   too_many_requests: {
     status: 429,
@@ -43,6 +35,10 @@ const ERRORS = {
   busy: {
     status: 503,
     message: "Языковая модель сейчас перегружена. Подождите минуту и повторите запрос.",
+  },
+  speech_unavailable: {
+    status: 503,
+    message: "Расшифровка записей сейчас недоступна. Вставьте текст встречи.",
   },
   timeout: {
     status: 504,
@@ -68,7 +64,7 @@ export class AppError extends Error {
 export function reportError(place: string, reason: unknown) {
   const error = reason instanceof AppError ? reason : new AppError("unexpected", { cause: reason });
 
-  // Текст встречи и запись в логи не попадают.
+  // Текст встречи в логи не попадает.
   if (error.status >= 500) console.error(`[${place}] ${error.code}`, error.cause);
 
   return { status: error.status, body: { code: error.code, message: error.message } };

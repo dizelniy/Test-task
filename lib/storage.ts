@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { MeetingSummary, MeetingTask } from "./schema";
+import { renameSpeaker } from "./speakers";
 
 export type Task = MeetingTask & {
   id: number;
@@ -97,9 +98,16 @@ export function removeMeeting(id: number) {
 
 /** Меняет задачи встречи. Все правки списка проходят через эту функцию. */
 export function changeTasks(meetingId: number, change: (tasks: Task[]) => Task[]) {
+  changeMeeting(meetingId, (meeting) => ({ ...meeting, tasks: change(meeting.tasks) }));
+}
+
+/** Подписывает говорящего: имя меняется в расшифровке и у его задач. */
+export function nameSpeaker(meetingId: number, from: string, to: string) {
+  changeMeeting(meetingId, (meeting) => renameSpeaker(meeting, from, to));
+}
+
+function changeMeeting(id: number, change: (meeting: Meeting) => Meeting) {
   meetings.write(
-    meetings.read().map((meeting) =>
-      meeting.id === meetingId ? { ...meeting, tasks: change(meeting.tasks) } : meeting,
-    ),
+    meetings.read().map((meeting) => (meeting.id === id ? change(meeting) : meeting)),
   );
 }

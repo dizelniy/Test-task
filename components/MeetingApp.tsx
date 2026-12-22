@@ -1,14 +1,17 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { requestSummary, requestTranscript } from "@/lib/api";
+import { requestSummary } from "@/lib/api";
 import { findFillers, type Filler } from "@/lib/fillers";
 import { withNoun } from "@/lib/format";
 import { closeMeeting, openMeeting, useOpenMeetingId } from "@/lib/location";
 import { findQuote } from "@/lib/quotes";
+import { nameSpeakers } from "@/lib/speakers";
+import { transcribe, type SpeechStage } from "@/lib/speech";
 import {
   changeTasks,
   createMeeting,
+  nameSpeaker,
   saveDraft,
   saveMeeting,
   useDraft,
@@ -33,8 +36,8 @@ import ui from "./ui.module.css";
 /** Встреча, которую обрабатываем прямо сейчас. */
 type Work = {
   transcript: string;
-  /** Расшифровка записи: какая часть и сколько всего. */
-  listening: { part: number; total: number } | null;
+  /** Что происходит с записью. null — модель уже читает текст. */
+  stage: SpeechStage | null;
   /** То, что модель успела написать. */
   draft: Meeting | null;
 };
@@ -67,7 +70,7 @@ export function MeetingApp({ canTranscribe }: { canTranscribe: boolean }) {
   const isWaiting = work !== null && work.draft === null;
   const quotes = useQuotes(transcript, meeting);
 
-  useDrainingWater(isWaiting, work?.listening ?? null);
+  useDrainingWater(isWaiting);
 
   async function submit() {
     if (!draft.trim() && !recording) {
@@ -87,28 +90,21 @@ export function MeetingApp({ canTranscribe }: { canTranscribe: boolean }) {
 
     try {
       if (recording) {
-        const notes = text;
-        const show = (spoken: string, listening: Work["listening"]) => {
-          text = [notes, spoken].filter(Boolean).join("\n\n");
-          setWork({ transcript: text, listening, draft: null });
-        };
-
-        show("", { part: 0, total: 0 });
-        const spoken = await requestTranscript(recording, signal, ({ part, total, text }) =>
-          show(text, { part, total }),
+        const spoken = await transcribe(recording, signal, (stage) =>
+          setWork({ transcript: text, stage, draft: null }),
         );
-        show(spoken, null);
+        text = [text, spoken].filter(Boolean).join("\n\n");
         // Теперь у нас есть текст: если дальше что-то сломается, слушать запись заново не придётся.
         saveDraft(text);
         setRecording(null);
       }
 
-      setWork({ transcript: text, listening: null, draft: null });
+      setWork({ transcript: text, stage: null, draft: null });
       const result = await requestSummary(text, signal, (partial) =>
-        setWork({ transcript: text, listening: null, draft: createMeeting(id, text, partial) }),
+        setWork({ transcript: text, stage: null, draft: createMeeting(id, text, partial) }),
       );
 
-      saveMeeting(createMeeting(id, text, result));
+      saveMeeting(nameSpeakers(createMeeting(id, text, result), result.speakers));
       saveDraft("");
       openMeeting(id);
       setWork(null);
@@ -181,7 +177,7 @@ export function MeetingApp({ canTranscribe }: { canTranscribe: boolean }) {
                 onChange={(change) => changeTasks(meeting.id, change)}
               />
             ) : (
-              <LoadingPanel listening={work!.listening} onCancel={cancel} />
+              <LoadingPanel stage={work!.stage} onCancel={cancel} />
             )}
             <TranscriptView
               text={transcript}
@@ -190,6 +186,7 @@ export function MeetingApp({ canTranscribe }: { canTranscribe: boolean }) {
               isLoading={work !== null}
               onActivate={setActiveTask}
               onEdit={editTranscript}
+              onRename={(from, to) => meeting && nameSpeaker(meeting.id, from, to)}
             />
           </div>
 
@@ -263,7 +260,7 @@ function useQuotes(transcript: string, meeting: Meeting | null) {
  * Вода заливает экран, а потом уходит: сначала быстро, дальше всё медленнее.
  * До дна она сама не дойдёт, ведь мы не знаем, когда ответит модель.
  */
-function useDrainingWater(isWaiting: boolean, listening: Work["listening"]) {
+function useDrainingWater(isWaiting: boolean) {
   useEffect(() => {
     water.bubbling = isWaiting;
     if (!isWaiting) return;
@@ -271,14 +268,6 @@ function useDrainingWater(isWaiting: boolean, listening: Work["listening"]) {
     const timer = setTimeout(() => water.moveTo(innerHeight * 0.9, 13), 700);
     return () => clearTimeout(timer);
   }, [isWaiting]);
-
-  // У записи известно, сколько частей готово, поэтому уровень воды работает как шкала.
-  const share = listening && listening.total > 1 ? (listening.part - 1) / listening.total : null;
-  useEffect(() => {
-    if (share === null) return;
-    const timer = setTimeout(() => water.moveTo(innerHeight * (0.2 + share * 0.6), 2), 800);
-    return () => clearTimeout(timer);
-  }, [share]);
 }
 
 function editTranscript(text: string) {

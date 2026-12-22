@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { AppError } from "./errors";
 import { readPartial } from "./partial";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
-import { meetingSummarySchema, type MeetingSummary } from "./schema";
+import { meetingSummarySchema, type MeetingAnswer, type MeetingSummary } from "./schema";
 
 const MODEL = "claude-opus-5-6";
 
@@ -24,7 +24,7 @@ type Options = {
 export async function summarizeMeeting(
   transcript: string,
   { signal, onPartial }: Options = {},
-): Promise<MeetingSummary> {
+): Promise<MeetingAnswer> {
   if (!process.env.ANTHROPIC_API_KEY) {
     throw new AppError("not_configured", { cause: "Не задана переменная ANTHROPIC_API_KEY" });
   }

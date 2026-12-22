@@ -1,44 +1,28 @@
-export type RecordingPart = { audio: Blob; number: number; total: number };
-
 /** Что присылает lib/recording.worker.ts. */
 export type RecordingMessage =
-  | { type: "part"; part: RecordingPart }
-  | { type: "end" }
+  | { type: "progress"; share: number }
+  | { type: "ready"; audio: File }
   | { type: "error"; message: string };
 
 /**
- * Делит запись на части, готовые к отправке. Саму работу делает отдельный поток: пока одна часть
- * расшифровывается на сервере, он готовит следующую.
- *
- * `skip` — сколько частей уже расшифровано: их готовить заново не нужно.
- * Текст ошибки можно показывать пользователю.
+ * Готовит запись к отправке: из видео остаётся только звук, а длинный файл сжимается.
+ * Работает отдельный поток, поэтому страница не замирает. Текст ошибки можно показывать пользователю.
  */
-export async function* splitRecording(
+export function prepareRecording(
   file: File,
-  skip: number,
   signal: AbortSignal,
-): AsyncGenerator<RecordingPart> {
+  onProgress: (share: number) => void,
+): Promise<File> {
   const worker = new Worker(new URL("./recording.worker.ts", import.meta.url), { type: "module" });
 
-  // Поток сообщений работает как очередь: части ждут в ней, пока до них дойдёт очередь.
-  const messages = new ReadableStream<RecordingMessage>({
-    start(queue) {
-      worker.onmessage = ({ data }: MessageEvent<RecordingMessage>) => queue.enqueue(data);
-      worker.onerror = () => queue.error(new Error("Не получилось открыть запись. Обновите страницу."));
-      signal.addEventListener("abort", () => queue.error(signal.reason));
-    },
-  });
-
-  try {
-    worker.postMessage({ file, skip });
-    const reader = messages.getReader();
-    while (true) {
-      const { value: message } = await reader.read();
-      if (!message || message.type === "end") return;
-      if (message.type === "error") throw new Error(message.message);
-      yield message.part;
-    }
-  } finally {
-    worker.terminate();
-  }
+  return new Promise<File>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<RecordingMessage>) => {
+      if (data.type === "progress") onProgress(data.share);
+      if (data.type === "ready") resolve(data.audio);
+      if (data.type === "error") reject(new Error(data.message));
+    };
+    worker.onerror = () => reject(new Error("Не получилось открыть запись. Обновите страницу."));
+    signal.addEventListener("abort", () => reject(signal.reason));
+    worker.postMessage(file);
+  }).finally(() => worker.terminate());
 }

@@ -4,11 +4,12 @@ import { summarizeMeeting } from "@/lib/summarize";
 // Подменяем только сеть: SDK, схема и разбор ответа работают по-настоящему.
 const fetchMock = vi.fn<typeof fetch>();
 
-const SUMMARY = {
+const ANSWER = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
     { title: "Подготовить макет", assignee: "Аня", deadline: null, quote: "Аня подготовит макет" },
   ],
+  speakers: [{ label: "Спикер 1", name: "Аня" }],
 };
 
 /** Ответ модели приходит потоком событий. Режем его на мелкие куски, как в жизни. */
@@ -73,9 +74,9 @@ afterEach(() => {
 
 describe("summarizeMeeting", () => {
   it("отправляет текст встречи и возвращает разобранный ответ", async () => {
-    fetchMock.mockResolvedValue(modelReply(JSON.stringify(SUMMARY)));
+    fetchMock.mockResolvedValue(modelReply(JSON.stringify(ANSWER)));
 
-    await expect(summarizeMeeting("Аня подготовит макет.")).resolves.toEqual(SUMMARY);
+    await expect(summarizeMeeting("Аня подготовит макет.")).resolves.toEqual(ANSWER);
 
     const request = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(request.messages[0].content).toContain("Аня подготовит макет.");
@@ -83,14 +84,14 @@ describe("summarizeMeeting", () => {
   });
 
   it("показывает ответ по мере готовности", async () => {
-    fetchMock.mockResolvedValue(modelReply(JSON.stringify(SUMMARY)));
+    fetchMock.mockResolvedValue(modelReply(JSON.stringify(ANSWER)));
     const onPartial = vi.fn();
 
     await summarizeMeeting("Аня подготовит макет.", { onPartial });
 
     const steps = onPartial.mock.calls.map(([partial]) => partial);
-    expect(steps[0].summary.length).toBeLessThan(SUMMARY.summary.length);
-    expect(steps.at(-1)).toEqual(SUMMARY);
+    expect(steps[0].summary.length).toBeLessThan(ANSWER.summary.length);
+    expect(steps.at(-1)).toEqual({ summary: ANSWER.summary, tasks: ANSWER.tasks });
   });
 
   it.each([

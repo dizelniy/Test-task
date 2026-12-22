@@ -13,7 +13,7 @@ export function RecordingCard({ file, onRemove }: { file: File; onRemove: () => 
       <div className={styles.about}>
         <p className={styles.name}>{file.name}</p>
         <p className={styles.note}>
-          {formatFileSize(file.size)}. Речь в текст превратит OpenAI, итоги соберёт Anthropic.
+          {formatFileSize(file.size)}. Речь в текст превратит Speechmatics, итоги соберёт Anthropic.
         </p>
       </div>
       <button type="button" className={ui.icon} aria-label="Убрать запись" onClick={onRemove}>

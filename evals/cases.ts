@@ -98,6 +98,16 @@ export const CASES: Case[] = [
     ],
   },
   {
+    name: "запись с метками голосов: имена звучат в разговоре",
+    transcript: meeting("voices"),
+    summary: /понедельник/i,
+    tasks: [
+      { about: /форм/i, assignee: /^Борис$/, deadline: /сред/i },
+      { about: /макет/i, assignee: /^Спикер 3$/, deadline: null },
+      { about: /клиент/i, assignee: /^Спикер 1$/, deadline: /завтра/i },
+    ],
+  },
+  {
     name: "созвон с клиентом: задачи есть у обеих сторон",
     transcript: meeting("client-call"),
     summary: /двенадцат|12/,

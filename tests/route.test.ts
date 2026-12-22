@@ -23,7 +23,7 @@ beforeEach(() => {
 
 describe("POST /api/summarize", () => {
   it("присылает ответ по частям, а в конце целиком", async () => {
-    const summary = { summary: "Готово.", tasks: [] };
+    const summary = { summary: "Готово.", tasks: [], speakers: [] };
     summarize.mockImplementation(async (_transcript, options) => {
       options?.onPartial?.({ summary: "Гот", tasks: [] });
       return summary;

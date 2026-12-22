@@ -55,14 +55,6 @@
   color: var(--ink-soft);
 }
 
-.privacy {
-  max-width: 30rem;
-  margin-top: auto;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
 /* Нажали кнопку: лист тонет, подсказки гаснут, а название смывает волна. */
 .start[data-leaving] {
   position: fixed;
@@ -129,17 +121,9 @@
     display: none;
   }
 
-  .aside > section,
-  .privacy {
-    order: 2;
-    color: #fff;
-  }
-
   .aside > section {
+    order: 2;
     padding-top: 1rem;
-  }
-
-  .privacy {
-    margin-top: 0.5rem;
+    color: #fff;
   }
 }

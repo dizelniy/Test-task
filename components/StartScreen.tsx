@@ -38,7 +38,7 @@ export function StartScreen({ draft, meetings, isLeaving, onOpen, children }: Pr
     `${fullness} ${isLeaving}`,
   );
 
-  // На телефоне под листом, прямо в воде, лежат прошлые встречи и подпись.
+  // На телефоне под листом, прямо в воде, лежат прошлые встречи.
   useCalmWater(() => {
     if (sea.isWide) return null;
     const { left, right, bottom } = screen.current!.getBoundingClientRect();
@@ -61,10 +61,6 @@ export function StartScreen({ draft, meetings, isLeaving, onOpen, children }: Pr
         ) : (
           <Sample />
         )}
-        <p className={styles.privacy}>
-          Текст читает Claude от Anthropic через сервис OpenRouter. Секретное лучше не&nbsp;вставлять.
-          Прошлые встречи хранятся только в&nbsp;этом браузере.
-        </p>
       </div>
       {children}
     </main>

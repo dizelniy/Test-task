@@ -6,6 +6,16 @@ import ui from "./ui.module.css";
 
 const BARS = 36;
 
+/**
+ * Браузер настраивает микрофон для звонков: убирает всё, что похоже на эхо и шум. На встрече так
+ * пропадают голоса из динамиков и тех, кто сидит далеко. Оставляем только выравнивание громкости.
+ */
+const MICROPHONE: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: true,
+};
+
 type Props = {
   onDone: (file: File) => void;
   onCancel: () => void;
@@ -31,7 +41,7 @@ export function Recorder({ onDone, onCancel, onError }: Props) {
     async function start() {
       let stream: MediaStream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: MICROPHONE });
       } catch {
         if (!isClosed) {
           handlers.current.onError(

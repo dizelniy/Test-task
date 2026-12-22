@@ -17,7 +17,13 @@ export type SpeechStage =
   | { name: "listening" };
 
 const CONFIG: CreateJobConfig = {
-  transcription_config: { model: "enhanced", language: "auto", diarization: "speaker" },
+  transcription_config: {
+    model: "enhanced",
+    language: "auto",
+    diarization: "speaker",
+    // Обычно здесь 0,5, но так сервис сливает в один даже мужской и женский голос.
+    speaker_diarization_config: { speaker_sensitivity: 0.9 },
+  },
   // По короткой записи язык не всегда понятен. Тогда считаем, что говорят по-русски.
   language_identification_config: {
     low_confidence_action: "use_default_language",

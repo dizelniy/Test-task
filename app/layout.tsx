@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Literata, Onest } from "next/font/google";
+import { Dela_Gothic_One, Onest } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-// Два голоса страницы: Onest говорит от лица приложения, Literata — это речь участников встречи.
+// Тяжёлый Dela Gothic плавает в названии, Onest говорит от лица приложения,
+// а Literata — это речь участников встречи.
+const dela = Dela_Gothic_One({ subsets: ["cyrillic"], weight: "400", variable: "--font-display" });
 const onest = Onest({ subsets: ["cyrillic", "latin"], variable: "--font-ui" });
-const literata = Literata({ subsets: ["cyrillic", "latin"], variable: "--font-speech" });
+
+// Literata лежит в проекте одним файлом. Google Fonts отдаёт кириллицу и пробелы в разных файлах,
+// из-за этого длинный текст без абзацев рвётся на тысячи кусочков, и поле ввода тормозит.
+const literata = localFont({ src: "./fonts/literata.woff2", variable: "--font-speech" });
 
 export const metadata: Metadata = {
   title: "Сухой остаток: резюме и задачи из расшифровки встречи",
@@ -13,12 +19,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#dfe8e2",
+  themeColor: "#e3ece6",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru" className={`${onest.variable} ${literata.variable}`}>
+    <html lang="ru" className={`${dela.variable} ${onest.variable} ${literata.variable}`}>
       <body>{children}</body>
     </html>
   );

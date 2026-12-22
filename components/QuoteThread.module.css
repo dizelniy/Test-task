@@ -1,0 +1,44 @@
+.thread {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--marker-strong);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: pull 0.35s ease-out;
+}
+
+.knot {
+  fill: var(--marker-strong);
+  animation: pop 0.2s 0.25s ease-out backwards;
+}
+
+@keyframes pull {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Когда расшифровка под результатом, а не рядом, тянуть нить некуда. */
+@media (max-width: 59.99rem) {
+  .thread {
+    display: none;
+  }
+}

@@ -1,0 +1,64 @@
+.panel {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 1.5rem;
+  min-width: 0;
+  padding-top: clamp(0rem, 6dvh, 4rem);
+}
+
+.stage {
+  --line: 0px;
+  display: grid;
+}
+
+/* Две одинаковые копии надписи лежат друг на друге и обрезаны по линии воды. */
+.copy {
+  grid-area: 1 / 1;
+  padding: 0.5rem 0;
+}
+
+.dry {
+  color: var(--ink);
+  clip-path: inset(0 0 calc(100% - var(--line)) 0);
+}
+
+.wet {
+  color: #fff;
+  clip-path: inset(var(--line) 0 0 0);
+}
+
+.title {
+  font: 400 clamp(2.75rem, 6.4vw, 6.5rem) / 0.98 var(--display);
+  letter-spacing: -0.03em;
+}
+
+.text {
+  margin-top: 2rem;
+  max-width: 27rem;
+  font-size: 1.1875rem;
+}
+
+.elapsed {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.cancel {
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sheet);
+  font-weight: 600;
+}
+
+.cancel:hover {
+  background: var(--marker);
+}
+
+@media (max-width: 59.99rem) {
+  .panel {
+    order: -1;
+    padding-top: 0;
+  }
+}

@@ -1,76 +1,134 @@
-.page {
+/* Экран ввода: название на воде, под ним лист и подсказка. Помещается без прокрутки. */
+.form {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.75rem) clamp(1.5rem, 4vw, 4rem);
+  grid-template-rows: auto auto minmax(22rem, 1fr) auto;
+  min-height: 100dvh;
+  max-width: 104rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3dvh, 2.25rem) var(--page-x) clamp(1.25rem, 3dvh, 2.25rem);
+}
+
+/* Название остаётся под холстом с водой, всё остальное — над ним. */
+.form > :not(h1) {
+  position: relative;
+  z-index: 2;
+}
+
+.aside {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  max-width: 96rem;
-  margin: 0 auto;
-  padding: clamp(1.25rem, 3vw, 2.25rem) var(--page-x) clamp(1.5rem, 3vw, 2.5rem);
-  gap: clamp(1.25rem, 2.5vw, 2rem);
+  gap: 2rem;
+  min-height: 0;
+  color: #fff;
 }
 
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 0.75rem 3rem;
+/* Белый текст появляется, когда вода уже поднялась до него. */
+.aside > * {
+  animation: appear 0.4s 0.45s ease-out backwards;
 }
 
-.title {
-  font-size: clamp(2.75rem, 8.5vw, 7rem);
-  font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.05em;
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .lead {
-  max-width: 25rem;
-  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-  line-height: 1.45;
-}
-
-.lead mark {
-  padding: 0.1em 0.15em;
-  background: var(--marker);
-  color: inherit;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-/* Когда появился текст для чтения, название уступает ему место. */
-.page:not([data-status="editing"]) .header {
-  align-items: center;
-  min-height: 2.5rem;
-}
-
-.page:not([data-status="editing"]) .title {
-  font-size: 1.75rem;
-  letter-spacing: -0.04em;
-}
-
-.startOver {
-  padding: 0.5rem 0;
-  border: 0;
-  background: none;
+  font-size: clamp(1.25rem, 2.1vw, 1.875rem);
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  text-wrap: pretty;
 }
 
-.startOver:hover {
-  text-decoration-thickness: 2px;
+.page {
+  max-width: 104rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3dvh, 2.25rem) var(--page-x) 8rem;
 }
 
-.workspace {
+.header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  margin-bottom: clamp(1rem, 3dvh, 1.75rem);
+}
+
+.logo {
+  font: 400 1.625rem / 1 var(--display);
+  letter-spacing: -0.03em;
+}
+
+.columns {
+  position: relative;
+  z-index: 2;
   display: grid;
-  flex: 1;
-  min-height: 0;
   gap: clamp(1.5rem, 4vw, 4rem);
 }
 
+/* Готовый результат лежит под водой: задачи, которые не поместились, уходят в лужу. */
+.columns[data-result] {
+  z-index: 0;
+}
+
+/* Но сначала вода должна стечь. */
+.columns[data-result="fresh"] {
+  animation: submerge 1.6s step-end;
+}
+
+@keyframes submerge {
+  from {
+    z-index: 2;
+  }
+}
+
 @media (min-width: 60rem) {
-  .page:not([data-status="editing"]) .workspace {
+  .form {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1.9fr) minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 38rem;
+  }
+
+  .form > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .aside {
+    padding-top: 1rem;
+  }
+
+  .columns {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* На телефоне подсказка идёт перед полем, история — после него. */
+@media (max-width: 59.99rem) {
+  .aside {
+    display: contents;
+  }
+
+  .form > .aside > * {
+    position: relative;
+    z-index: 2;
+    color: #fff;
+  }
+
+  .lead {
+    order: 1;
+    padding-top: 0.5rem;
+  }
+
+  .form > form {
+    order: 2;
+  }
+
+  .aside > section {
+    order: 3;
   }
 }

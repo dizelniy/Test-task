@@ -1,28 +1,52 @@
 .sheet {
+  position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 24rem;
+  min-width: 0;
+  min-height: 22rem;
   background: var(--sheet);
-  border-radius: 0.375rem;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 .sheet:focus-within {
-  box-shadow: 0 0 0 2px var(--ink);
+  outline: 3px solid var(--marker-strong);
+}
+
+.sheet[data-dragging="true"] {
+  transform: translateY(10px) rotate(-0.6deg);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 1.25rem clamp(1.25rem, 2.5vw, 2rem) 0;
 }
 
 .label {
-  padding: 1.25rem clamp(1.25rem, 3vw, 2.5rem) 0;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
 }
 
 .field {
   flex: 1;
   width: 100%;
-  min-height: 14rem;
-  padding: 0.75rem clamp(1.25rem, 3vw, 2.5rem) 1.5rem;
+  min-height: 11rem;
+  padding: 0.875rem clamp(1.25rem, 2.5vw, 2rem) 1rem;
   border: 0;
   background: none;
-  font: 400 1.1875rem / 1.6 var(--speech);
+  font: 400 clamp(1.125rem, 1.15vw, 1.3125rem) / 1.65 var(--speech);
   resize: none;
 }
 
@@ -35,54 +59,51 @@
   opacity: 1;
 }
 
-.footer {
+.bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem 1.5rem;
-  padding: 1rem clamp(1rem, 2vw, 1.25rem);
-  border-top: 1px solid var(--desk);
+  padding: 0.5rem 1rem 1rem;
 }
 
 .message {
-  flex: 1 1 18rem;
-  padding-left: clamp(0.25rem, 1vw, 1.25rem);
+  flex: 1 1 16rem;
+  padding-left: clamp(0.25rem, 1.5vw, 1rem);
   color: var(--alert);
-  font-weight: 500;
+  font-weight: 600;
   text-wrap: pretty;
 }
 
-.example {
-  padding: 0.75rem 0;
-  border: 0;
-  background: none;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+.message:not(:empty) {
+  animation: nudge 0.4s;
 }
 
-.example:hover {
-  text-decoration-thickness: 2px;
+@keyframes nudge {
+  25% {
+    transform: translateX(-6px);
+  }
+  60% {
+    transform: translateX(5px);
+  }
 }
 
-.submit {
-  padding: 0.875rem 1.75rem;
-  border: 0;
-  border-radius: 0.25rem;
-  background: var(--ink);
-  color: #fff;
-  font-size: 1.0625rem;
-  font-weight: 600;
+.drop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: var(--marker);
+  font: 400 clamp(1.5rem, 3vw, 2.25rem) / 1.2 var(--display);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
 }
 
-.submit:hover {
-  background: #1d5241;
-}
-
-@media (max-width: 40rem) {
-  .submit {
+@media (max-width: 47.99rem) {
+  .bottom > button {
     flex: 1 1 100%;
   }
 

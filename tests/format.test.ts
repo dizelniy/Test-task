@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countWords, summaryToText, withNoun } from "@/lib/format";
+import { countWords, personToText, summaryToText, withNoun } from "@/lib/format";
 
 describe("summaryToText", () => {
   it("добавляет ответственного и срок, только если они есть", () => {
@@ -31,6 +31,16 @@ describe("summaryToText", () => {
     expect(summaryToText({ summary: "Обсудили погоду.", tasks: [] })).toContain(
       "На встрече не обсуждали задачи.",
     );
+  });
+});
+
+describe("personToText", () => {
+  it("готовит сообщение для одного человека", () => {
+    const text = personToText("Аня", [
+      { title: "Подготовить макет", assignee: "Аня", deadline: "в среду", quote: "" },
+      { title: "Написать клиенту", assignee: "Аня", deadline: null, quote: "" },
+    ]);
+    expect(text).toBe("Аня, задачи со встречи:\n1. Подготовить макет. Срок: в среду\n2. Написать клиенту");
   });
 });
 

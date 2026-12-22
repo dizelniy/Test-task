@@ -1,142 +1,194 @@
-import { useEffect, useRef, useState } from "react";
-import { countWords, summaryToText, withNoun } from "@/lib/format";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { personToText, summaryToText, withNoun } from "@/lib/format";
+import { prefersReducedMotion, withTransition } from "@/lib/motion";
 import type { Range } from "@/lib/quotes";
 import type { MeetingSummary } from "@/lib/schema";
+import { groupByAssignee } from "@/lib/tasks";
+import { CopyButton } from "./CopyButton";
+import { QuoteThread } from "./QuoteThread";
+import { isRealMove, TaskItem } from "./TaskItem";
 import styles from "./SummaryPanel.module.css";
 
 type Props = {
-  transcript: string;
-  result: MeetingSummary | null;
+  result: MeetingSummary;
   quotes: (Range | null)[];
+  done: number[];
   activeTask: number | null;
-  onHighlight: (task: number) => void;
-  onShowQuote: (task: number) => void;
-  onCancel: () => void;
+  /** Результат только что пришёл, его появление стоит показать. */
+  isFresh: boolean;
+  onActivate: (task: number) => void;
+  onToggle: (task: number) => void;
 };
 
-export function SummaryPanel({ result, onCancel, ...props }: Props) {
-  if (!result) {
+export function SummaryPanel(props: Props) {
+  const { result, quotes, done, activeTask, isFresh, onActivate, onToggle } = props;
+  const [view, setView] = useState<"order" | "people">("order");
+  const [isThreadVisible, setIsThreadVisible] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  // Переводим фокус к результату, чтобы программа чтения с экрана сразу его озвучила.
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+
+  useLayoutEffect(() => {
+    if (isFresh && !prefersReducedMotion()) flyFromQuotes(list.current!);
+  }, [isFresh]);
+
+  const { summary, tasks } = result;
+  const hasPeople = tasks.length > 1 && tasks.some((task) => task.assignee);
+
+  function renderTasks(indexes: number[]) {
     return (
-      <section className={styles.panel} aria-label="Итоги встречи">
-        <div role="status">
-          <p className={styles.loadingTitle}>Убираем воду</p>
-          <p className={styles.loadingText}>
-            Ищем договорённости и задачи. Длинные встречи обрабатываются дольше.
-          </p>
-        </div>
-        <div className={styles.progress} aria-hidden="true" />
-        <button type="button" className={styles.link} onClick={onCancel}>
-          Отменить
-        </button>
-      </section>
+      <ol className={styles.tasks}>
+        {indexes.map((i) => (
+          <TaskItem
+            key={i}
+            index={i}
+            task={tasks[i]}
+            isDone={done.includes(i)}
+            isActive={activeTask === i}
+            hasQuote={Boolean(quotes[i])}
+            showAssignee={view === "order"}
+            onHover={() => {
+              onActivate(i);
+              if (isBesideTranscript()) scrollTranscriptTo(i);
+            }}
+            onShowQuote={() => {
+              onActivate(i);
+              if (isBesideTranscript()) scrollTranscriptTo(i);
+              else document.getElementById(`quote-${i}`)?.scrollIntoView({ block: "center" });
+            }}
+            onToggle={() => onToggle(i)}
+          />
+        ))}
+      </ol>
     );
   }
 
-  return <Result result={result} {...props} />;
-}
-
-function Result({
-  transcript,
-  result,
-  quotes,
-  activeTask,
-  onHighlight,
-  onShowQuote,
-}: Omit<Props, "result" | "onCancel"> & { result: MeetingSummary }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  // Переводим фокус к результату, чтобы программа чтения с экрана сразу его озвучила.
-  useEffect(() => heading.current?.focus(), []);
-
-  const text = summaryToText(result);
-  const wordsBefore = countWords(transcript);
-  const wordsAfter = countWords(text);
-
   return (
     <section className={styles.panel} aria-label="Итоги встречи">
-      <div className={styles.block}>
+      <div className={styles.block} data-fresh={isFresh}>
         <div className={styles.bar}>
           <h2 ref={heading} tabIndex={-1} className={styles.heading}>
             Резюме встречи
           </h2>
-          <CopyButton text={text} />
+          <CopyButton text={summaryToText(result)} label="Скопировать" />
         </div>
-        <p className={styles.summary}>{result.summary}</p>
+        <p className={styles.summary}>{summary}</p>
       </div>
 
       <div className={styles.block}>
-        <h2 className={styles.heading}>Задачи</h2>
-        {result.tasks.length === 0 ? (
-          <p className={styles.empty}>На встрече не обсуждали задачи.</p>
-        ) : (
-          <ol className={styles.tasks}>
-            {result.tasks.map((task, i) => (
-              <li
-                key={i}
-                className={styles.task}
-                data-active={activeTask === i}
-                onMouseEnter={() => onHighlight(i)}
-              >
-                <span className={styles.number} data-found={Boolean(quotes[i])} aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className={styles.taskTitle}>{task.title}</p>
-                  {(task.assignee || task.deadline) && (
-                    <p className={styles.meta}>
-                      {task.assignee && (
-                        <span>
-                          Отвечает: <b>{task.assignee}</b>
-                        </span>
-                      )}
-                      {task.deadline && (
-                        <span>
-                          Срок: <b>{task.deadline}</b>
-                        </span>
-                      )}
-                    </p>
-                  )}
-                  {quotes[i] ? (
-                    <button type="button" className={styles.source} onClick={() => onShowQuote(i)}>
-                      Показать в тексте
-                    </button>
-                  ) : (
-                    <p className={styles.warning}>
-                      Не нашли точной фразы в тексте. Проверьте эту задачу.
-                    </p>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
+        <div className={styles.bar}>
+          <h2 className={styles.heading}>Задачи</h2>
+          {hasPeople && (
+            <fieldset className={styles.switch}>
+              <legend className="visually-hidden">Как показать задачи</legend>
+              {(["order", "people"] as const).map((option) => (
+                <label key={option} className={styles.option}>
+                  <input
+                    type="radio"
+                    name="view"
+                    className="visually-hidden"
+                    checked={view === option}
+                    onChange={() => withTransition(() => setView(option))}
+                  />
+                  {option === "order" ? "По порядку" : "По людям"}
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+
+        <div
+          ref={list}
+          onPointerMove={(event) => {
+            if (isRealMove(event)) setIsThreadVisible(true);
+          }}
+          onPointerLeave={() => setIsThreadVisible(false)}
+        >
+          {tasks.length === 0 && <p className={styles.empty}>На встрече не обсуждали задачи.</p>}
+
+          {view === "order"
+            ? renderTasks(tasks.map((_, i) => i))
+            : groupByAssignee(tasks).map((group) => (
+                <section key={group.assignee} className={styles.person}>
+                  <div className={styles.bar}>
+                    <h3 className={styles.name}>
+                      {group.assignee ?? "Ответственного не назвали"}
+                      <span className={styles.amount}>
+                        {withNoun(group.tasks.length, ["задача", "задачи", "задач"])}
+                      </span>
+                    </h3>
+                    {group.assignee && (
+                      <CopyButton
+                        text={personToText(group.assignee, group.tasks.map((i) => tasks[i]))}
+                        label="Скопировать"
+                      />
+                    )}
+                  </div>
+                  {renderTasks(group.tasks)}
+                </section>
+              ))}
+        </div>
       </div>
 
-      {wordsAfter < wordsBefore && (
-        <p className={styles.count}>
-          Было {withNoun(wordsBefore, ["слово", "слова", "слов"])}, осталось {wordsAfter}.
-        </p>
+      {isThreadVisible && activeTask !== null && quotes[activeTask] && (
+        <QuoteThread key={activeTask} task={activeTask} />
       )}
     </section>
   );
 }
 
-function CopyButton({ text }: { text: string }) {
-  const [label, setLabel] = useState("Скопировать");
+/** На широком экране расшифровка лежит рядом, на узком — под задачами. */
+function isBesideTranscript() {
+  return matchMedia("(min-width: 60rem)").matches;
+}
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setLabel("Скопировано");
-    } catch {
-      setLabel("Не удалось скопировать");
+/** Прокручивает только расшифровку, сама страница остаётся на месте. */
+function scrollTranscriptTo(task: number) {
+  const transcript = document.getElementById("transcript-scroll");
+  const quote = document.getElementById(`quote-${task}`);
+  if (!transcript || !quote) return;
+
+  const offset = quote.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
+  transcript.scrollBy({ top: offset - transcript.clientHeight * 0.4 });
+}
+
+/** Номера задач вылетают из своих цитат в тексте и садятся на место в списке. */
+function flyFromQuotes(list: HTMLElement) {
+  const items = list.querySelectorAll<HTMLElement>("[data-task]");
+  const step = Math.min(160, 1600 / items.length);
+
+  items.forEach((item, order) => {
+    const badge = item.querySelector<HTMLElement>("[data-badge]")!;
+    const source = document.getElementById(`quote-number-${item.dataset.task}`);
+    const delay = 750 + order * step;
+
+    if (source) {
+      const from = source.getBoundingClientRect();
+      const to = badge.getBoundingClientRect();
+      const x = from.left - to.left;
+      const y = Math.min(from.top, innerHeight) - to.top;
+
+      badge.animate(
+        [
+          { transform: `translate(${x}px, ${y}px) scale(0.4)`, opacity: 0 },
+          { transform: `translate(${x}px, ${y - 24}px) scale(1.25)`, opacity: 1, offset: 0.2 },
+          { transform: `translate(${x * 0.35}px, ${y * 0.45 - 60}px) scale(1.2)`, offset: 0.65 },
+          { transform: "none" },
+        ],
+        { duration: 950, delay, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "backwards" },
+      );
     }
-    setTimeout(() => setLabel("Скопировать"), 2000);
-  }
 
-  return (
-    <button type="button" className={styles.link} onClick={copy} aria-live="polite">
-      {label}
-    </button>
-  );
+    for (const content of item.querySelectorAll("[data-content]")) {
+      content.animate(
+        [
+          { opacity: 0, transform: "translateX(-16px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 450, delay: delay + 700, easing: "ease-out", fill: "backwards" },
+      );
+    }
+  });
 }

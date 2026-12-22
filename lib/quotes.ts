@@ -1,5 +1,5 @@
 export type Range = { start: number; end: number };
-export type Segment = { text: string; tasks: number[] };
+export type Segment = { start: number; text: string; tasks: number[] };
 
 /** Символы, которые модель при копировании может заменить на похожие. */
 const LOOKALIKES = ["[её]", "[-–—]", "[\"'«»„“”‘’]"];
@@ -40,6 +40,6 @@ export function splitByQuotes(text: string, ranges: (Range | null)[]): Segment[]
     const tasks = ranges.flatMap((range, index) =>
       range && range.start <= start && range.end >= end ? [index] : [],
     );
-    return { text: text.slice(start, end), tasks };
+    return { start, text: text.slice(start, end), tasks };
   });
 }

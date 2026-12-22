@@ -33,11 +33,11 @@ describe("splitByQuotes", () => {
     const segments = splitByQuotes("0123456789", [{ start: 2, end: 4 }, null, { start: 6, end: 8 }]);
 
     expect(segments).toEqual([
-      { text: "01", tasks: [] },
-      { text: "23", tasks: [0] },
-      { text: "45", tasks: [] },
-      { text: "67", tasks: [2] },
-      { text: "89", tasks: [] },
+      { start: 0, text: "01", tasks: [] },
+      { start: 2, text: "23", tasks: [0] },
+      { start: 4, text: "45", tasks: [] },
+      { start: 6, text: "67", tasks: [2] },
+      { start: 8, text: "89", tasks: [] },
     ]);
   });
 
@@ -45,13 +45,13 @@ describe("splitByQuotes", () => {
     const segments = splitByQuotes("abcdef", [{ start: 0, end: 4 }, { start: 2, end: 6 }]);
 
     expect(segments).toEqual([
-      { text: "ab", tasks: [0] },
-      { text: "cd", tasks: [0, 1] },
-      { text: "ef", tasks: [1] },
+      { start: 0, text: "ab", tasks: [0] },
+      { start: 2, text: "cd", tasks: [0, 1] },
+      { start: 4, text: "ef", tasks: [1] },
     ]);
   });
 
   it("возвращает текст целиком, если цитат нет", () => {
-    expect(splitByQuotes("abc", [])).toEqual([{ text: "abc", tasks: [] }]);
+    expect(splitByQuotes("abc", [])).toEqual([{ start: 0, text: "abc", tasks: [] }]);
   });
 });

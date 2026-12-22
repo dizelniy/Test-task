@@ -1,18 +1,23 @@
 :root {
-  /* Бутылочно-зелёные чернила, холодный стол, белый лист и розовый маркер. */
-  --ink: #12382b;
-  --ink-soft: #4b6555;
-  --desk: #dfe8e2;
-  --desk-line: #b9c9bf;
+  /* Бутылочные чернила, холодный стол, белый лист, розовый маркер и изумрудная вода. */
+  --ink: #0e2f25;
+  --ink-soft: #46614f;
+  --desk: #e3ece6;
+  --desk-deep: #cfddd4;
+  --desk-line: #b7c8bd;
   --sheet: #ffffff;
   --marker: #ffcfe2;
   --marker-strong: #ff8fbd;
   --alert: #a3231f;
 
+  --display: var(--font-display), system-ui, sans-serif;
   --ui: var(--font-ui), system-ui, sans-serif;
   --speech: var(--font-speech), Georgia, serif;
 
   --page-x: clamp(1rem, 4vw, 4rem);
+
+  /* Плавно переезжают только задачи, остальная страница не мигает. */
+  view-transition-name: none;
 }
 
 *,
@@ -36,8 +41,8 @@ body {
 
 h1,
 h2,
-p,
-ol {
+h3,
+p {
   margin: 0;
   padding: 0;
 }
@@ -57,6 +62,15 @@ button {
   outline-offset: 2px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 ::selection {
   background: var(--marker-strong);
 }
@@ -71,6 +85,7 @@ button {
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

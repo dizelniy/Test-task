@@ -52,6 +52,11 @@ export function grade(expected: Case, answer: MeetingSummary): Grade {
     mistakes.push(`в резюме нет ${expected.summary}: «${answer.summary}»`);
   }
 
+  // Метки голосов допустимы только в поле «ответственный».
+  for (const text of [answer.summary, ...answer.tasks.map(({ title }) => title)]) {
+    if (/Спикер\S* \d/.test(text)) mistakes.push(`метка голоса в тексте: «${text}»`);
+  }
+
   return {
     tasks: { right: found, total: expected.tasks.length },
     extra: left.length,

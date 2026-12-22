@@ -10,7 +10,11 @@
 }
 
 .list {
+  /* Кнопка удаления чуть выступает вправо. Без запаса под неё появляется полоса прокрутки. */
+  margin-right: -0.5rem;
+  padding-right: 0.5rem;
   overflow-y: auto;
+  scrollbar-color: color-mix(in srgb, currentColor 40%, transparent) transparent;
 }
 
 .item {

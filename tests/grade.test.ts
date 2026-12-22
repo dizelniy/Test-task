@@ -32,4 +32,13 @@ describe("оценка ответа модели", () => {
     expect(result.extra).toBe(1);
     expect(result.quotes).toEqual({ right: 1, total: 2 });
   });
+
+  it("замечает метку голоса в резюме и в названии задачи", () => {
+    const [first, second] = GOOD.tasks;
+    const summary = "Выпуск в пятницу. Спикер 3 доделает макет.";
+    const tasks = [first, { ...second, title: "Проверить форму Спикера 2" }];
+
+    expect(grade(meeting, { ...GOOD, summary }).mistakes).toHaveLength(1);
+    expect(grade(meeting, { ...GOOD, tasks }).mistakes).toHaveLength(1);
+  });
 });

@@ -11,19 +11,44 @@ const SUMMARY = {
   ],
 };
 
+/** Ответ модели приходит потоком событий. Режем его на мелкие куски, как в жизни. */
 function modelReply(text: string | null, stopReason = "end_turn") {
+  const events = [
+    {
+      type: "message_start",
+      message: {
+        id: "msg_1",
+        type: "message",
+        role: "assistant",
+        model: "claude-opus-5-6",
+        content: [],
+        stop_reason: null,
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      },
+    },
+    ...(text === null
+      ? []
+      : [
+          { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+          ...(text.match(/[^]{1,9}/g) ?? []).map((part) => ({
+            type: "content_block_delta",
+            index: 0,
+            delta: { type: "text_delta", text: part },
+          })),
+          { type: "content_block_stop", index: 0 },
+        ]),
+    {
+      type: "message_delta",
+      delta: { stop_reason: stopReason, stop_sequence: null },
+      usage: { output_tokens: 1 },
+    },
+    { type: "message_stop" },
+  ];
+
   return new Response(
-    JSON.stringify({
-      id: "msg_1",
-      type: "message",
-      role: "assistant",
-      model: "claude-opus-5-6",
-      content: text === null ? [] : [{ type: "text", text }],
-      stop_reason: stopReason,
-      stop_sequence: null,
-      usage: { input_tokens: 1, output_tokens: 1 },
-    }),
-    { headers: { "content-type": "application/json" } },
+    events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
+    { headers: { "content-type": "text/event-stream" } },
   );
 }
 
@@ -57,6 +82,17 @@ describe("summarizeMeeting", () => {
     expect(request.output_config.format.type).toBe("json_schema");
   });
 
+  it("показывает ответ по мере готовности", async () => {
+    fetchMock.mockResolvedValue(modelReply(JSON.stringify(SUMMARY)));
+    const onPartial = vi.fn();
+
+    await summarizeMeeting("Аня подготовит макет.", { onPartial });
+
+    const steps = onPartial.mock.calls.map(([partial]) => partial);
+    expect(steps[0].summary.length).toBeLessThan(SUMMARY.summary.length);
+    expect(steps.at(-1)).toEqual(SUMMARY);
+  });
+
   it.each([
     ["отказ модели", () => modelReply(null, "refusal"), "refused"],
     ["обрезанный ответ", () => modelReply('{"summary": "Кома', "max_tokens"), "bad_answer"],
@@ -70,6 +106,19 @@ describe("summarizeMeeting", () => {
     fetchMock.mockImplementation(async () => reply());
 
     await expect(summarizeMeeting("Текст")).rejects.toMatchObject({ code });
+  });
+
+  it("узнаёт перегрузку, даже если она случилась посреди ответа", async () => {
+    const start = (await modelReply('{"summary":"Нач').text()).split("event: content_block_stop")[0];
+    const error = { type: "error", error: { type: "overloaded_error", message: "Overloaded" } };
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(`${start}event: error\ndata: ${JSON.stringify(error)}\n\n`, {
+          headers: { "content-type": "text/event-stream" },
+        }),
+    );
+
+    await expect(summarizeMeeting("Текст")).rejects.toMatchObject({ code: "busy" });
   });
 
   it("без ключа не обращается к модели", async () => {

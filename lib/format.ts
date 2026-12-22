@@ -12,6 +12,19 @@ export function countWords(text: string) {
   return text.match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu)?.length ?? 0;
 }
 
+/** «04:05», а после часа «1:04:05». */
+export function formatDuration(seconds: number) {
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60].map((part) => String(part).padStart(2, "0"));
+  const hours = Math.floor(seconds / 3600);
+  return [...(hours > 0 ? [hours] : []), ...parts].join(":");
+}
+
+export function formatFileSize(bytes: number) {
+  const megabytes = bytes / 1024 / 1024;
+  if (megabytes < 0.1) return `${Math.ceil(bytes / 1024)} КБ`;
+  return `${megabytes.toLocaleString("ru", { maximumFractionDigits: 1 })} МБ`;
+}
+
 /** Текст для кнопки «Скопировать всё»: его можно сразу отправить в чат команды. */
 export function summaryToText({ summary, tasks }: MeetingSummary) {
   const lines = tasks.map((task, i) =>

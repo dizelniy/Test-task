@@ -1,0 +1,7 @@
+Maya: Okay, quick sync on the newsletter. We agreed to send it on Thursday, right?
+Tom: Right. The draft is done, but it's missing the customer story.
+Maya: I'll write the story by Tuesday.
+Tom: Great. Someone needs to check the links, half of them were broken last time.
+Priya: I can do that.
+Tom: Perfect. Should we also redo the header image?
+Maya: No, let's keep it. Not worth the time.

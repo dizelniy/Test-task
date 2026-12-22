@@ -30,4 +30,8 @@
   .words {
     font-size: 0.9375rem;
   }
+
+  .filler {
+    display: none;
+  }
 }

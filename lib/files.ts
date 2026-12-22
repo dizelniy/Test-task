@@ -1,21 +1,46 @@
-const EXTENSIONS = [".txt", ".md", ".vtt", ".srt"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const TEXT_FILES = [".txt", ".md", ".docx", ".vtt", ".srt"];
+const RECORDINGS = [".mp3", ".m4a", ".wav", ".ogg", ".oga", ".opus", ".webm", ".mp4", ".mov", ".aac", ".flac"];
+const MAX_TEXT_SIZE = 5 * 1024 * 1024;
 
-export const ACCEPTED_FILES = EXTENSIONS.join(",");
+export function acceptedFiles(canTranscribe: boolean) {
+  return [...TEXT_FILES, ...(canTranscribe ? [...RECORDINGS, "audio/*", "video/*"] : [])].join(",");
+}
+
+export function isRecording(file: File) {
+  return /^(audio|video)\//.test(file.type) || hasExtension(file, RECORDINGS);
+}
 
 /** Читает файл с расшифровкой. Текст ошибки можно показывать пользователю. */
 export async function readTranscriptFile(file: File): Promise<string> {
-  const name = file.name.toLowerCase();
-  if (!EXTENSIONS.some((extension) => name.endsWith(extension))) {
-    throw new Error(`Этот файл не подходит. Нужен текст или субтитры: ${EXTENSIONS.join(", ")}.`);
+  if (!hasExtension(file, TEXT_FILES)) {
+    throw new Error(`Этот файл не подходит. Нужен текст или субтитры: ${TEXT_FILES.join(", ")}.`);
   }
-  if (file.size > MAX_FILE_SIZE) {
-    throw new Error("Файл больше 5 МБ. Проверьте, что это расшифровка, а не запись встречи.");
+  if (file.size > MAX_TEXT_SIZE) {
+    throw new Error("Файл больше 5 МБ. Проверьте, что в нём расшифровка встречи.");
   }
 
-  const text = cleanTranscript(decode(await file.arrayBuffer()));
+  const buffer = await file.arrayBuffer();
+  const source = hasExtension(file, [".docx"]) ? await readWord(buffer) : decode(buffer);
+  const text = cleanTranscript(source);
   if (!text) throw new Error("В файле нет текста.");
   return text;
+}
+
+function hasExtension(file: File, extensions: string[]) {
+  const name = file.name.toLowerCase();
+  return extensions.some((extension) => name.endsWith(extension));
+}
+
+async function readWord(arrayBuffer: ArrayBuffer) {
+  // Библиотека нужна редко, поэтому загружается вместе с первым файлом Word.
+  const { default: mammoth } = await import("mammoth");
+  try {
+    const { value } = await mammoth.extractRawText({ arrayBuffer });
+    // Между абзацами библиотека ставит по две пустые строки.
+    return value.replace(/\n{3,}/g, "\n\n");
+  } catch {
+    throw new Error("Не получилось прочитать документ. Сохраните его в .docx заново или вставьте текст.");
+  }
 }
 
 /** Старые русские файлы часто сохранены в windows-1251, а не в UTF-8. */

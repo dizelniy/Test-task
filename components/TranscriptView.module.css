@@ -3,7 +3,7 @@
   flex-direction: column;
   min-width: 0;
   background: var(--sheet);
-  border-radius: 1.25rem;
+  border-radius: 1.75rem;
   overflow: hidden;
 }
 
@@ -13,11 +13,11 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 1rem;
-  padding: 1.25rem clamp(1.25rem, 2.5vw, 2rem) 0.75rem;
+  padding: 1.5rem clamp(1.25rem, 2.5vw, 2rem) 0.75rem;
 }
 
 .heading {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -27,52 +27,47 @@
   overflow-y: auto;
   max-height: 60dvh;
   padding: 0.25rem clamp(1.25rem, 2.5vw, 2rem) 3rem;
-  color: var(--ink-soft);
   font: 400 1.0625rem / 1.7 var(--speech);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  transition: color 0.8s;
   /* Растворение снизу подсказывает, что текст можно прокрутить. */
   mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
 }
 
+/* Лишнее бледнеет, а фразы с задачами остаются яркими. */
+.text[data-dry-text="true"] {
+  color: var(--ink-soft);
+}
+
 /* Пока модель читает, по тексту сверху вниз идёт прозрачная волна. */
-.text[data-loading="true"] {
-  color: var(--ink);
-  mask-image: linear-gradient(#000 0 35%, rgb(0 0 0 / 0.2) 50%, #000 65% 100%);
-  mask-size: 100% 300%;
+.text[data-reading="true"] {
+  mask-image:
+    linear-gradient(#000 0 35%, rgb(0 0 0 / 0.2) 50%, #000 65% 100%),
+    linear-gradient(#000 calc(100% - 3rem), transparent);
+  mask-size:
+    100% 300%,
+    100% 100%;
+  mask-composite: intersect;
   animation: read 2.4s linear infinite;
 }
 
 @keyframes read {
   from {
-    mask-position: 0 100%;
+    mask-position:
+      0 100%,
+      0 0;
   }
   to {
-    mask-position: 0 0;
+    mask-position:
+      0 0,
+      0 0;
   }
 }
 
-.word {
-  display: inline-block;
-  animation: evaporate 1.5s cubic-bezier(0.4, 0, 0.6, 1) backwards;
-}
-
-/* Слово поднимается паром и возвращается уже бледным. */
-@keyframes evaporate {
-  0% {
-    color: var(--ink);
-  }
-  45% {
-    color: var(--ink);
-    opacity: 0;
-    filter: blur(5px);
-    transform: translateY(-1.4em) scale(1.12);
-  }
-  46% {
-    opacity: 0;
-    filter: none;
-    transform: none;
-  }
+.speaker {
+  color: var(--ink);
+  font: 600 0.95em / 1 var(--ui);
 }
 
 /* Маркер ведут слева направо, поэтому фон растягивается по ширине. */
@@ -81,27 +76,17 @@
   padding: 0.12em 0;
   background: linear-gradient(var(--color) 0 0) no-repeat 0 0 / 100% 100%;
   color: var(--ink);
+  animation: highlight 0.5s ease-out;
 }
 
 .quote[data-active="true"] {
   --color: var(--marker-strong);
 }
 
-.quote[data-fresh="true"] {
-  animation: highlight 0.6s ease-out calc(500ms + min(var(--order), 10) * 160ms) backwards;
-}
-
 @keyframes highlight {
   from {
     background-size: 0 100%;
   }
-}
-
-.number {
-  margin-left: 0.25em;
-  padding-right: 0.25em;
-  font: 700 0.75rem / 1 var(--ui);
-  vertical-align: 0.4em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -115,7 +100,7 @@
     position: sticky;
     top: 1.5rem;
     align-self: start;
-    max-height: calc(100dvh - 12rem);
+    max-height: calc(100dvh - 12.5rem);
   }
 
   .text {

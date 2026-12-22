@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/summarize/route";
 import { AppError } from "@/lib/errors";
-import { MAX_TRANSCRIPT_LENGTH } from "@/lib/schema";
+import { MAX_TRANSCRIPT_LENGTH, type SummaryEvent } from "@/lib/schema";
 import { summarizeMeeting } from "@/lib/summarize";
 
 vi.mock("@/lib/summarize", () => ({ summarizeMeeting: vi.fn() }));
@@ -11,21 +11,45 @@ function send(body: string) {
   return POST(new Request("http://localhost/api/summarize", { method: "POST", body }));
 }
 
+/** Все события из ответа: по одному JSON на строку. */
+async function read(response: Response): Promise<SummaryEvent[]> {
+  return (await response.text()).trim().split("\n").map((line) => JSON.parse(line));
+}
+
 beforeEach(() => {
   summarize.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 describe("POST /api/summarize", () => {
-  it("возвращает резюме и задачи", async () => {
+  it("присылает ответ по частям, а в конце целиком", async () => {
     const summary = { summary: "Готово.", tasks: [] };
-    summarize.mockResolvedValue(summary);
+    summarize.mockImplementation(async (_transcript, options) => {
+      options?.onPartial?.({ summary: "Гот", tasks: [] });
+      return summary;
+    });
 
     const response = await send(JSON.stringify({ transcript: " Текст встречи " }));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(summary);
-    expect(summarize).toHaveBeenCalledWith("Текст встречи");
+    expect(await read(response)).toEqual([
+      { type: "partial", result: { summary: "Гот", tasks: [] } },
+      { type: "done", result: summary },
+    ]);
+    expect(summarize.mock.calls[0][0]).toBe("Текст встречи");
+  });
+
+  it("прекращает запрос к модели, если пользователь его отменил", async () => {
+    let signal: AbortSignal | undefined;
+    summarize.mockImplementation((_transcript, options) => {
+      signal = options?.signal;
+      return new Promise(() => {});
+    });
+
+    const response = await send(JSON.stringify({ transcript: "Текст" }));
+    await response.body!.cancel();
+
+    expect(signal?.aborted).toBe(true);
   });
 
   it.each([
@@ -49,10 +73,11 @@ describe("POST /api/summarize", () => {
   it("передаёт понятную ошибку, если модель перегружена", async () => {
     summarize.mockRejectedValue(new AppError("busy"));
 
-    const response = await send(JSON.stringify({ transcript: "Текст" }));
+    const events = await read(await send(JSON.stringify({ transcript: "Текст" })));
 
-    expect(response.status).toBe(503);
-    expect((await response.json()).error).toMatchObject({ code: "busy" });
+    expect(events).toEqual([
+      { type: "error", error: { code: "busy", message: expect.stringContaining("перегружена") } },
+    ]);
   });
 
   it("не показывает пользователю детали неожиданной ошибки", async () => {
@@ -60,7 +85,6 @@ describe("POST /api/summarize", () => {
 
     const response = await send(JSON.stringify({ transcript: "Текст" }));
 
-    expect(response.status).toBe(500);
     expect(await response.text()).not.toContain("secret");
   });
 });

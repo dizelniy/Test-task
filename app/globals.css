@@ -1,14 +1,16 @@
 :root {
-  /* Бутылочные чернила, холодный стол, белый лист, розовый маркер и изумрудная вода. */
-  --ink: #0e2f25;
-  --ink-soft: #46614f;
-  --desk: #e3ece6;
-  --desk-deep: #cfddd4;
-  --desk-line: #b7c8bd;
+  /* Синее — это вода, розовое — то, что после неё осталось, как соль. */
+  --ink: #0e1c54;
+  --ink-soft: #4b5684;
+  --salt: #ffdbe7;
   --sheet: #ffffff;
-  --marker: #ffcfe2;
-  --marker-strong: #ff8fbd;
-  --alert: #a3231f;
+  --foam: #e6efff;
+  --foam-deep: #cfe0ff;
+  --water: #145ce2;
+  --marker: #ffcadd;
+  --marker-strong: #ff86b4;
+  --marker-hot: #ff6fa5;
+  --alert: #b3161c;
 
   --display: var(--font-display), system-ui, sans-serif;
   --ui: var(--font-ui), system-ui, sans-serif;
@@ -33,7 +35,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--desk);
+  background: var(--salt);
   color: var(--ink);
   font: 400 1rem / 1.5 var(--ui);
   -webkit-font-smoothing: antialiased;
@@ -48,6 +50,7 @@ p {
 }
 
 button,
+input,
 textarea {
   font: inherit;
   color: inherit;

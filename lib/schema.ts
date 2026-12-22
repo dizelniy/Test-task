@@ -3,6 +3,9 @@ import { z } from "zod";
 /** Примерно полтора-два часа разговора. Ограничение защищает от случайно вставленных книг и логов. */
 export const MAX_TRANSCRIPT_LENGTH = 100_000;
 
+/** Vercel принимает запросы до 4,5 МБ. Немного оставляем на служебные поля. */
+export const MAX_AUDIO_SIZE = 4_300_000;
+
 /**
  * Одна схема на весь проект. По ней модель обязана построить ответ,
  * сервер его проверяет, а интерфейс получает из неё типы.
@@ -27,3 +30,12 @@ export const meetingSummarySchema = z.object({
 
 export type MeetingTask = z.infer<typeof taskSchema>;
 export type MeetingSummary = z.infer<typeof meetingSummarySchema>;
+
+/**
+ * Сервер отвечает построчно: каждая строка — отдельный JSON.
+ * Сначала несколько раз приходит всё, что модель успела написать, в конце — готовый ответ или ошибка.
+ */
+export type SummaryEvent =
+  | { type: "partial"; result: MeetingSummary }
+  | { type: "done"; result: MeetingSummary }
+  | { type: "error"; error: { code: string; message: string } };

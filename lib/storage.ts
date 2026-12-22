@@ -1,13 +1,17 @@
 import { useSyncExternalStore } from "react";
-import type { MeetingSummary } from "./schema";
+import type { MeetingSummary, MeetingTask } from "./schema";
+
+export type Task = MeetingTask & {
+  id: number;
+  isDone: boolean;
+};
 
 export type Meeting = {
   /** Время разбора, оно же идентификатор. */
   id: number;
   transcript: string;
-  result: MeetingSummary;
-  /** Номера выполненных задач. */
-  done: number[];
+  summary: string;
+  tasks: Task[];
 };
 
 const MAX_MEETINGS = 20;
@@ -71,30 +75,31 @@ function createStore<T>(key: string, empty: T) {
 }
 
 const drafts = createStore<string>("suhoy-ostatok:draft", "");
-const meetings = createStore<Meeting[]>("suhoy-ostatok:meetings", []);
+const meetings = createStore<Meeting[]>("suhoy-ostatok:meetings-2", []);
 
 export const useDraft = drafts.useStore;
 export const saveDraft = drafts.write;
 export const useMeetings = meetings.useStore;
 
-export function addMeeting(transcript: string, result: MeetingSummary): Meeting {
-  const meeting = { id: Date.now(), transcript, result, done: [] };
+/** Превращает ответ модели во встречу, задачи которой можно отмечать и править. */
+export function createMeeting(id: number, transcript: string, result: MeetingSummary): Meeting {
+  const tasks = result.tasks.map((task, i) => ({ ...task, id: i, isDone: false }));
+  return { id, transcript, summary: result.summary, tasks };
+}
+
+export function saveMeeting(meeting: Meeting) {
   meetings.write([meeting, ...meetings.read()].slice(0, MAX_MEETINGS));
-  return meeting;
 }
 
 export function removeMeeting(id: number) {
   meetings.write(meetings.read().filter((meeting) => meeting.id !== id));
 }
 
-export function toggleTask(id: number, task: number) {
+/** Меняет задачи встречи. Все правки списка проходят через эту функцию. */
+export function changeTasks(meetingId: number, change: (tasks: Task[]) => Task[]) {
   meetings.write(
-    meetings.read().map((meeting) => {
-      if (meeting.id !== id) return meeting;
-      const done = meeting.done.includes(task)
-        ? meeting.done.filter((other) => other !== task)
-        : [...meeting.done, task];
-      return { ...meeting, done };
-    }),
+    meetings.read().map((meeting) =>
+      meeting.id === meetingId ? { ...meeting, tasks: change(meeting.tasks) } : meeting,
+    ),
   );
 }

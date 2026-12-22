@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.22em;
-  font: 400 clamp(4rem, 10.3vw, 11.2rem) / 1.05 var(--display);
+  font: 400 clamp(4rem, 10.5vw, 11.2rem) / 1.05 var(--display);
   letter-spacing: -0.035em;
   user-select: none;
 }

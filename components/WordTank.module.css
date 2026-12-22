@@ -1,0 +1,13 @@
+.tank {
+  flex: 1;
+  min-height: 0;
+}
+
+/* На телефоне места мало: одного ряда слов хватает, чтобы понять шутку. */
+@media (max-width: 59.99rem) {
+  .tank {
+    order: 1;
+    flex: none;
+    height: 3.5rem;
+  }
+}

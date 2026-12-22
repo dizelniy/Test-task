@@ -36,12 +36,14 @@
 .text {
   margin-top: 2rem;
   max-width: 27rem;
-  font-size: 1.1875rem;
+  font-size: 1.25rem;
+  text-wrap: pretty;
 }
 
 .elapsed {
   margin-top: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .cancel {
@@ -53,7 +55,7 @@
 }
 
 .cancel:hover {
-  background: var(--marker);
+  background: var(--foam);
 }
 
 @media (max-width: 59.99rem) {

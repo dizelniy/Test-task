@@ -1,189 +1,287 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { requestSummary } from "@/lib/api";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { requestSummary, requestTranscript } from "@/lib/api";
+import { findFillers, type Filler } from "@/lib/fillers";
+import { withNoun } from "@/lib/format";
 import { closeMeeting, openMeeting, useOpenMeetingId } from "@/lib/location";
 import { findQuote } from "@/lib/quotes";
-import { addMeeting, saveDraft, toggleTask, useDraft, useMeetings } from "@/lib/storage";
+import {
+  changeTasks,
+  createMeeting,
+  saveDraft,
+  saveMeeting,
+  useDraft,
+  useMeetings,
+  type Meeting,
+} from "@/lib/storage";
 import { waterShare } from "@/lib/tasks";
 import { water } from "@/lib/water";
 import { FloatingTitle } from "./FloatingTitle";
 import { History } from "./History";
 import { LoadingPanel } from "./LoadingPanel";
 import { Puddle } from "./Puddle";
+import { Residue } from "./Residue";
 import { SummaryPanel } from "./SummaryPanel";
 import { TranscriptForm } from "./TranscriptForm";
 import { TranscriptView } from "./TranscriptView";
 import { WaterCanvas } from "./WaterCanvas";
+import { WordTank } from "./WordTank";
 import styles from "./MeetingApp.module.css";
 import ui from "./ui.module.css";
 
-type Status = {
-  isLoading: boolean;
-  error?: string;
-  /** Запрос уже был и не удался: кнопка предлагает повторить его. */
-  canRetry?: boolean;
+/** Встреча, которую обрабатываем прямо сейчас. */
+type Work = {
+  transcript: string;
+  /** Расшифровка записи: какая часть и сколько всего. */
+  listening: { part: number; total: number } | null;
+  /** То, что модель успела написать. */
+  draft: Meeting | null;
 };
 
-const IDLE: Status = { isLoading: false };
+type Problem = {
+  message: string;
+  /** Запрос уже был и не удался: кнопка предлагает повторить его. */
+  canRetry: boolean;
+};
+
+const EMPTY_MESSAGE = "Вставьте текст встречи: сейчас поле пустое.";
 
 /** Расшифровка такой длины заливает название почти целиком. */
 const FULL_LENGTH = 30_000;
 
-export function MeetingApp() {
+export function MeetingApp({ canTranscribe }: { canTranscribe: boolean }) {
   // Текст хранится отдельно от запроса, поэтому его не стирают ни ошибка, ни перезагрузка.
   const draft = useDraft();
   const meetings = useMeetings();
   const openId = useOpenMeetingId();
-  const [status, setStatus] = useState(IDLE);
-  const [freshId, setFreshId] = useState<number | null>(null);
+  const [recording, setRecording] = useState<File | null>(null);
+  const [work, setWork] = useState<Work | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [activeTask, setActiveTask] = useState<number | null>(null);
   const request = useRef<AbortController | null>(null);
 
-  const { isLoading } = status;
-  const meeting = isLoading ? undefined : meetings.find(({ id }) => id === openId);
-  const isFresh = meeting !== undefined && meeting.id === freshId;
-  const transcript = meeting?.transcript ?? draft;
-  const result = meeting?.result;
+  // Пока модель пишет, показываем черновик её ответа, потом — сохранённую встречу.
+  const meeting = work ? work.draft : (meetings.find(({ id }) => id === openId) ?? null);
+  const transcript = work?.transcript ?? meeting?.transcript ?? draft;
+  const isWaiting = work !== null && work.draft === null;
+  const quotes = useQuotes(transcript, meeting);
 
-  const quotes = useMemo(
-    () => result?.tasks.map((task) => findQuote(transcript, task.quote)) ?? [],
-    [result, transcript],
-  );
-
-  useEffect(() => {
-    water.bubbling = isLoading;
-    if (!isLoading) return;
-
-    // Вода заливает экран, а потом уходит: сначала быстро, дальше всё медленнее.
-    // Она не дойдёт до дна сама, ведь мы не знаем, когда ответит модель.
-    water.moveTo(innerHeight * 0.13, 0.16);
-    const timer = setTimeout(() => water.moveTo(innerHeight * 0.9, 13), 700);
-    return () => clearTimeout(timer);
-  }, [isLoading]);
+  useDrainingWater(isWaiting, work?.listening ?? null);
 
   async function submit() {
-    if (!draft.trim()) {
-      setStatus({ isLoading: false, error: "Вставьте текст встречи: сейчас поле пустое." });
+    if (!draft.trim() && !recording) {
+      setProblem({ message: EMPTY_MESSAGE, canRetry: false });
       return;
     }
 
     const controller = new AbortController();
+    const { signal } = controller;
     request.current = controller;
+    const id = Date.now();
+    let text = draft.trim();
+
+    setProblem(null);
+    setActiveTask(null);
     scrollTo({ top: 0 });
-    setStatus({ isLoading: true });
 
     try {
-      const summary = await requestSummary(draft, controller.signal);
-      if (controller.signal.aborted) return;
-      const { id } = addMeeting(draft, summary);
+      if (recording) {
+        const notes = text;
+        const show = (spoken: string, listening: Work["listening"]) => {
+          text = [notes, spoken].filter(Boolean).join("\n\n");
+          setWork({ transcript: text, listening, draft: null });
+        };
+
+        show("", { part: 0, total: 0 });
+        const spoken = await requestTranscript(recording, signal, ({ part, total, text }) =>
+          show(text, { part, total }),
+        );
+        show(spoken, null);
+        // Теперь у нас есть текст: если дальше что-то сломается, слушать запись заново не придётся.
+        saveDraft(text);
+        setRecording(null);
+      }
+
+      setWork({ transcript: text, listening: null, draft: null });
+      const result = await requestSummary(text, signal, (partial) =>
+        setWork({ transcript: text, listening: null, draft: createMeeting(id, text, partial) }),
+      );
+
+      saveMeeting(createMeeting(id, text, result));
       saveDraft("");
-      setFreshId(id);
-      show(id);
-      setStatus(IDLE);
+      openMeeting(id);
+      setWork(null);
     } catch (error) {
-      if (controller.signal.aborted) return;
-      setStatus({ isLoading: false, error: (error as Error).message, canRetry: true });
+      if (signal.aborted) return;
+      setProblem({ message: (error as Error).message, canRetry: true });
+      setWork(null);
     }
   }
 
   function cancel() {
     request.current?.abort();
-    setStatus(IDLE);
-  }
-
-  function show(id: number) {
-    setActiveTask(null);
-    scrollTo({ top: 0 });
-    openMeeting(id);
+    setWork(null);
   }
 
   return (
     <>
       <WaterCanvas />
 
-      {!isLoading && !meeting && (
-        <main className={styles.form}>
-          <FloatingTitle fullness={fullness(draft)} />
+      {!work && !meeting && (
+        <StartScreen
+          draft={draft}
+          meetings={meetings}
+          onOpen={(id) => {
+            setActiveTask(null);
+            scrollTo({ top: 0 });
+            openMeeting(id);
+          }}
+        >
           <TranscriptForm
             value={draft}
-            error={status.error}
-            canRetry={Boolean(status.canRetry)}
+            recording={recording}
+            canTranscribe={canTranscribe}
+            error={problem?.message}
+            canRetry={Boolean(problem?.canRetry)}
             onChange={(text) => {
               saveDraft(text);
-              if (status.error) setStatus(IDLE);
+              setProblem(null);
             }}
-            onError={(error) => setStatus({ isLoading: false, error })}
+            onRecording={(file) => {
+              setRecording(file);
+              setProblem(null);
+            }}
+            onError={(message) => setProblem({ message, canRetry: false })}
             onSubmit={submit}
           />
-          <div className={styles.aside}>
-            <p className={styles.lead}>
-              Вставьте расшифровку встречи. Уберём воду, оставим договорённости и&nbsp;задачи.
-            </p>
-            {meetings.length > 0 && (
-              <History
-                meetings={meetings}
-                onOpen={({ id }) => {
-                  setFreshId(null);
-                  show(id);
-                }}
-              />
-            )}
-          </div>
-        </main>
+        </StartScreen>
       )}
 
-      {(isLoading || meeting) && (
+      {(work || meeting) && (
         <main className={styles.page}>
           <header className={styles.header}>
             <h1 className={styles.logo}>Сухой остаток</h1>
-            {meeting && (
-              <button type="button" className={ui.link} onClick={closeMeeting}>
+            {!work && (
+              <button type="button" className={ui.primary} onClick={closeMeeting}>
                 Новая встреча
               </button>
             )}
           </header>
 
-          <div
-            className={styles.columns}
-            data-result={meeting && (isFresh ? "fresh" : "opened")}
-          >
-            <TranscriptView
-              key={meeting?.id}
-              text={transcript}
-              quotes={quotes}
-              activeTask={activeTask}
-              isLoading={isLoading}
-              isFresh={isFresh}
-              onEdit={() => {
-                saveDraft(transcript);
-                closeMeeting();
-              }}
-            />
+          <div className={styles.columns} data-waiting={isWaiting}>
             {meeting ? (
               <SummaryPanel
                 key={meeting.id}
-                result={meeting.result}
+                meeting={meeting}
                 quotes={quotes}
-                done={meeting.done}
                 activeTask={activeTask}
-                isFresh={isFresh}
+                isStreaming={work !== null}
                 onActivate={setActiveTask}
-                onToggle={(task) => toggleTask(meeting.id, task)}
+                onChange={(change) => changeTasks(meeting.id, change)}
               />
             ) : (
-              <LoadingPanel onCancel={cancel} />
+              <LoadingPanel listening={work!.listening} onCancel={cancel} />
             )}
+            <TranscriptView
+              text={transcript}
+              quotes={quotes}
+              activeTask={activeTask}
+              isLoading={work !== null}
+              onActivate={setActiveTask}
+              onEdit={editTranscript}
+            />
           </div>
 
-          {meeting && <Puddle {...waterShare(meeting.transcript, meeting.result)} />}
+          {meeting && <MeetingPuddle meeting={meeting} />}
         </main>
       )}
     </>
   );
 }
 
-/** Корень, чтобы разница была заметна и на коротких текстах. */
-function fullness(text: string) {
-  return Math.min(1, Math.sqrt(text.length / FULL_LENGTH));
+type StartScreenProps = {
+  draft: string;
+  meetings: Meeting[];
+  onOpen: (id: number) => void;
+  children: React.ReactNode;
+};
+
+/** Первый экран: название на воде, слова-паразиты в ней и лист для текста. */
+function StartScreen({ draft, meetings, onOpen, children }: StartScreenProps) {
+  // Пересчёт длинного текста не должен задерживать набор.
+  const deferredDraft = useDeferredValue(draft);
+  const fillers = useMemo(() => findFillers(deferredDraft), [deferredDraft]);
+  const hasWater = fillers.length > 0 && fillers[0].count > 1;
+
+  return (
+    <main className={styles.start}>
+      <FloatingTitle fullness={Math.min(1, Math.sqrt(draft.length / FULL_LENGTH))} />
+      <div className={styles.aside}>
+        <p className={styles.lead}>
+          {hasWater
+            ? `Нашли воду: ${fillers.slice(0, 2).map(describeFiller).join(", ")}. Останутся только договорённости и\u00a0задачи.`
+            : "Вставьте текст встречи. Вода уйдёт, договорённости и\u00a0задачи останутся."}
+        </p>
+        <WordTank fillers={fillers} />
+        {meetings.length > 0 && <History meetings={meetings} onOpen={({ id }) => onOpen(id)} />}
+        {meetings.length === 0 && !draft && <Residue />}
+        <p className={styles.privacy}>
+          Текст читает модель Anthropic. История встреч хранится только в&nbsp;этом браузере.
+        </p>
+      </div>
+      {children}
+    </main>
+  );
+}
+
+function describeFiller({ text, count }: Filler) {
+  return `«${text}» ${withNoun(count, ["раз", "раза", "раз"])}`;
+}
+
+function MeetingPuddle({ meeting }: { meeting: Meeting }) {
+  const { transcript } = meeting;
+  const filler = useMemo(() => findFillers(transcript)[0], [transcript]);
+  return (
+    <Puddle
+      {...waterShare(transcript, meeting)}
+      filler={filler?.count > 1 ? filler : undefined}
+    />
+  );
+}
+
+/** Ищет фразу для каждой задачи. Правка ответственного или галочка поиск не запускают. */
+function useQuotes(transcript: string, meeting: Meeting | null) {
+  const key = JSON.stringify(meeting?.tasks.map((task) => task.quote) ?? []);
+  return useMemo(
+    () => (JSON.parse(key) as string[]).map((quote) => findQuote(transcript, quote)),
+    [key, transcript],
+  );
+}
+
+/**
+ * Вода заливает экран, а потом уходит: сначала быстро, дальше всё медленнее.
+ * До дна она сама не дойдёт, ведь мы не знаем, когда ответит модель.
+ */
+function useDrainingWater(isWaiting: boolean, listening: Work["listening"]) {
+  useEffect(() => {
+    water.bubbling = isWaiting;
+    if (!isWaiting) return;
+    water.moveTo(innerHeight * 0.13, 0.16);
+    const timer = setTimeout(() => water.moveTo(innerHeight * 0.9, 13), 700);
+    return () => clearTimeout(timer);
+  }, [isWaiting]);
+
+  // У записи известно, сколько частей готово, поэтому уровень воды работает как шкала.
+  const share = listening && listening.total > 1 ? (listening.part - 1) / listening.total : null;
+  useEffect(() => {
+    if (share === null) return;
+    const timer = setTimeout(() => water.moveTo(innerHeight * (0.2 + share * 0.6), 2), 800);
+    return () => clearTimeout(timer);
+  }, [share]);
+}
+
+function editTranscript(text: string) {
+  saveDraft(text);
+  closeMeeting();
 }

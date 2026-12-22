@@ -1,0 +1,73 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.action {
+  background: var(--sheet);
+}
+
+.menu {
+  position: relative;
+}
+
+.formats {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 6;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: 1.25rem;
+  background: var(--water);
+  color: #fff;
+  list-style: none;
+  animation: drop 0.25s cubic-bezier(0.2, 1.3, 0.5, 1);
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.format {
+  display: grid;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 0;
+  border-radius: 0.875rem;
+  background: none;
+  text-align: left;
+}
+
+.format:hover,
+.format:focus-visible {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.note {
+  flex-basis: 100%;
+  max-width: 34rem;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* На узком экране меню прижато к левому краю, чтобы не вылезти за правый. */
+@media (max-width: 34rem) {
+  .menu {
+    position: static;
+  }
+
+  .actions {
+    position: relative;
+  }
+}

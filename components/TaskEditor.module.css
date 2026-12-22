@@ -1,0 +1,73 @@
+.editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.875rem;
+  scroll-margin-bottom: 9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--foam);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  resize: none;
+  field-sizing: content;
+}
+
+.input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.input:focus {
+  border-color: var(--water);
+  outline: none;
+}
+
+.error {
+  grid-column: 1 / -1;
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.save,
+.save:hover {
+  background: var(--water);
+  color: #fff;
+}
+
+.remove {
+  margin-left: auto;
+  color: var(--alert);
+}
+
+@media (max-width: 29.99rem) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+}

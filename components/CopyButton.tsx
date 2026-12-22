@@ -1,7 +1,13 @@
 import { useState } from "react";
+import { Icon } from "./Icon";
 import ui from "./ui.module.css";
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+type Props = {
+  text: string;
+  className?: string;
+};
+
+export function CopyButton({ text, className = ui.quiet }: Props) {
   const [status, setStatus] = useState<string | null>(null);
 
   async function copy() {
@@ -15,8 +21,8 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   }
 
   return (
-    <button type="button" className={ui.link} onClick={copy} aria-live="polite">
-      {status ?? label}
+    <button type="button" className={className} onClick={copy} aria-live="polite">
+      <Icon name={status === "Скопировано" ? "check" : "copy"} /> {status ?? "Скопировать"}
     </button>
   );
 }

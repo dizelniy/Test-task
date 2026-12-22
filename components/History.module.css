@@ -51,7 +51,21 @@
   text-underline-offset: 0.2em;
 }
 
-.meta,
-.note {
+.meta {
   font-size: 0.9375rem;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.remove:hover {
+  background: rgb(255 255 255 / 0.18);
 }

@@ -13,8 +13,8 @@ const TIMEOUT = 240_000;
 
 /** Настройки OpenRouter, которых нет в типах SDK. */
 const OPENROUTER_OPTIONS = {
-  // Модель коротко обдумывает ответ. Сами рассуждения нам не нужны.
-  reasoning: { effort: "low", exclude: true },
+  // На "low" модель иногда теряла задачи и сроки. Сами рассуждения нам не нужны.
+  reasoning: { effort: "medium", exclude: true },
 };
 
 type Options = {

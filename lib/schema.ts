@@ -21,7 +21,11 @@ const taskSchema = z.object({
 });
 
 export const meetingSummarySchema = z.object({
-  summary: z.string().describe("Краткое резюме встречи: от одного до пяти предложений."),
+  summary: z
+    .string()
+    .describe(
+      "Что решили и что осталось нерешённым: от одного до пяти предложений. Без поручений и меток голосов.",
+    ),
   tasks: z.array(taskSchema).describe("Задачи в порядке появления. Пустой список, если их не было."),
   speakers: z
     .array(

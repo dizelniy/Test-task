@@ -1,14 +1,21 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import OpenAI from "openai";
+import { zodResponseFormat } from "openai/helpers/zod";
 import { AppError } from "./errors";
-import { readPartial } from "./partial";
+import { cutJson, readPartial } from "./partial";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
 import { meetingSummarySchema, type MeetingAnswer, type MeetingSummary } from "./schema";
 
-const MODEL = "claude-opus-5-6";
+/** Бесплатная версия DeepSeek. Любую другую модель с openrouter.ai/models можно указать в AI_MODEL. */
+const MODEL = process.env.AI_MODEL || "deepseek/deepseek-v4.1-flash-1214:free";
 
 /** Дольше ждать нет смысла: на пятой минуте Vercel оборвёт запрос сам. */
 const TIMEOUT = 240_000;
+
+/** Настройки OpenRouter, которых нет в типах SDK. */
+const OPENROUTER_OPTIONS = {
+  // Модель коротко обдумывает ответ. Сами рассуждения нам не нужны.
+  reasoning: { effort: "low", exclude: true },
+};
 
 type Options = {
   /** Пользователь отменил запрос или закрыл страницу. */
@@ -19,98 +26,118 @@ type Options = {
 
 /**
  * Единственное место в проекте, которое знает о языковой модели.
- * Чтобы сменить провайдера, достаточно переписать этот файл.
+ *
+ * Запрос идёт через OpenRouter: у него один адрес и один формат для моделей DeepSeek, OpenAI
+ * и Anthropic. Формат тот же, что у OpenAI, поэтому подходит их SDK.
  */
 export async function summarizeMeeting(
   transcript: string,
   { signal, onPartial }: Options = {},
 ): Promise<MeetingAnswer> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new AppError("not_configured", { cause: "Не задана переменная ANTHROPIC_API_KEY" });
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    throw new AppError("not_configured", { cause: "Не задана переменная OPENROUTER_API_KEY" });
   }
 
-  // Повтор при сбоях сети и перегрузке SDK делает сам.
-  const client = new Anthropic({ timeout: 100_000, maxRetries: 1 });
+  const client = new OpenAI({
+    apiKey,
+    baseURL: "https://openrouter.ai/api/v1",
+    timeout: 100_000,
+    maxRetries: 1, // при сбое сети и перегрузке SDK повторит запрос сам
+  });
   const timeout = AbortSignal.timeout(TIMEOUT);
 
   try {
-    const stream = client.beta.messages.stream(
+    const stream = await client.chat.completions.create(
       {
         model: MODEL,
         max_tokens: 16_000,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: buildUserMessage(transcript) }],
-        output_config: {
-          effort: "medium",
-          // Ответ обязан соответствовать схеме, поэтому его не нужно вырезать из свободного текста.
-          format: betaZodOutputFormat(meetingSummarySchema),
-        },
-        // Если основная модель ошибочно откажется от безобидного текста, ответит запасная.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          { role: "user", content: buildUserMessage(transcript) },
+        ],
+        response_format: zodResponseFormat(meetingSummarySchema, "meeting"),
+        stream: true,
+        ...OPENROUTER_OPTIONS,
       },
       { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
     );
 
     let answer = "";
     let shown = "";
-    stream.on("text", (delta) => {
-      answer += delta;
+    let finishReason: string | null = null;
+
+    for await (const { choices } of stream) {
+      finishReason = choices[0]?.finish_reason ?? finishReason;
+      const text = choices[0]?.delta?.content;
+      if (!text) continue;
+
+      answer += text;
       const partial = readPartial(answer);
       const next = JSON.stringify(partial);
-      if (!partial || next === shown) return;
+      if (!partial || next === shown) continue;
       shown = next;
       onPartial?.(partial);
-    });
-
-    const response = await stream.finalMessage();
-
-    if (response.stop_reason === "refusal") throw new AppError("refused");
-    if (response.stop_reason !== "end_turn" || !response.parsed_output) {
-      throw new AppError("bad_answer", { cause: `stop_reason: ${response.stop_reason}` });
     }
 
-    return response.parsed_output;
+    // Отменённый запрос SDK завершает молча, как будто ответ закончился.
+    if (timeout.aborted) throw new AppError("timeout");
+    if (finishReason === "content_filter") throw new AppError("refused");
+    if (finishReason !== "stop") {
+      throw new AppError("bad_answer", { cause: `finish_reason: ${finishReason}` });
+    }
+    return readAnswer(answer);
   } catch (error) {
     if (timeout.aborted) throw new AppError("timeout");
     throw toAppError(error);
   }
 }
 
+/** Не каждая модель строго соблюдает схему, поэтому ответ проверяем сами. */
+function readAnswer(answer: string): MeetingAnswer {
+  try {
+    return meetingSummarySchema.parse(JSON.parse(cutJson(answer)));
+  } catch {
+    // Саму ошибку не сохраняем: в ней может быть кусок ответа, а он не должен попасть в логи.
+    throw new AppError("bad_answer", { cause: "Ответ модели не соответствует схеме" });
+  }
+}
+
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
-  if (error instanceof Anthropic.APIConnectionTimeoutError) {
+  if (error instanceof OpenAI.APIConnectionTimeoutError) {
     return new AppError("timeout", { cause: error });
   }
 
-  if (error instanceof Anthropic.APIError) {
-    // Если сбой случился посреди ответа, HTTP-статуса нет, есть только название ошибки.
-    if (error.type === "overloaded_error") return new AppError("busy", { cause: error });
-
-    switch (error.status) {
+  if (error instanceof OpenAI.APIError) {
+    // Если сбой случился посреди ответа, HTTP-статус уже 200, а настоящий лежит в code.
+    switch (error.status ?? Number(error.code)) {
       case 401: // неверный ключ
       case 402: // закончились деньги на счёте
       case 403: // ключу запрещена эта модель
-      case 404: // модель недоступна
+      case 404: // модель убрали или она недоступна с настройками приватности
         return new AppError("not_configured", { cause: error });
       case 413:
         return new AppError("too_long", { cause: error });
       case 429:
-      case 529:
+        return new AppError(isDailyLimit(error) ? "daily_limit" : "busy", { cause: error });
+      case 502:
+      case 503:
         return new AppError("busy", { cause: error });
+      case 408:
       case 504:
         return new AppError("timeout", { cause: error });
-      default:
-        return new AppError("unexpected", { cause: error });
     }
   }
 
-  // Остальные ошибки SDK: ответ оборвался, и его нельзя прочитать по схеме.
-  // Саму ошибку не сохраняем: в ней может быть кусок ответа, а он не должен попасть в логи.
-  if (error instanceof Anthropic.AnthropicError) {
-    return new AppError("bad_answer", { cause: "Ответ модели не соответствует схеме" });
-  }
-
   return new AppError("unexpected", { cause: error });
+}
+
+/**
+ * У бесплатных моделей два лимита: на минуту и на день. Какой сработал, видно по времени,
+ * когда он обнулится. При дневном повторять запрос через минуту бесполезно.
+ */
+function isDailyLimit({ headers }: InstanceType<typeof OpenAI.APIError>) {
+  return Number(headers?.get("x-ratelimit-reset")) - Date.now() > 5 * 60_000;
 }

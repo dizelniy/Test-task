@@ -224,7 +224,7 @@ function StartScreen({ draft, meetings, onOpen, children }: StartScreenProps) {
         {meetings.length > 0 && <History meetings={meetings} onOpen={({ id }) => onOpen(id)} />}
         {meetings.length === 0 && !draft && <Residue />}
         <p className={styles.privacy}>
-          Текст читает модель Anthropic. История встреч хранится только в&nbsp;этом браузере.
+          Текст читает DeepSeek через сервис OpenRouter. Модель бесплатная, поэтому секретное лучше не&nbsp;вставлять. История встреч хранится только в&nbsp;этом браузере.
         </p>
       </div>
       {children}

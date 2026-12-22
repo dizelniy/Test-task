@@ -13,58 +13,38 @@ const ANSWER = {
 };
 
 /** Ответ модели приходит потоком событий. Режем его на мелкие куски, как в жизни. */
-function modelReply(text: string | null, stopReason = "end_turn") {
-  const events = [
-    {
-      type: "message_start",
-      message: {
-        id: "msg_1",
-        type: "message",
-        role: "assistant",
-        model: "claude-opus-5-6",
-        content: [],
-        stop_reason: null,
-        stop_sequence: null,
-        usage: { input_tokens: 1, output_tokens: 1 },
-      },
-    },
-    ...(text === null
-      ? []
-      : [
-          { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-          ...(text.match(/[^]{1,9}/g) ?? []).map((part) => ({
-            type: "content_block_delta",
-            index: 0,
-            delta: { type: "text_delta", text: part },
-          })),
-          { type: "content_block_stop", index: 0 },
-        ]),
-    {
-      type: "message_delta",
-      delta: { stop_reason: stopReason, stop_sequence: null },
-      usage: { output_tokens: 1 },
-    },
-    { type: "message_stop" },
+function modelReply(text: string, finishReason = "stop") {
+  const chunks = [
+    ...(text.match(/[^]{1,9}/g) ?? []).map((content) => ({
+      choices: [{ index: 0, delta: { content }, finish_reason: null as string | null }],
+    })),
+    { choices: [{ index: 0, delta: { content: "" }, finish_reason: finishReason }] },
   ];
-
-  return new Response(
-    events.map((event) => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join(""),
-    { headers: { "content-type": "text/event-stream" } },
-  );
+  return stream(chunks);
 }
 
-function apiError(status: number) {
-  return new Response(JSON.stringify({ type: "error", error: { type: "api_error", message: "x" } }), {
+function stream(chunks: object[]) {
+  const lines = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+  // Пока модель думает, OpenRouter присылает комментарии, чтобы соединение не закрылось.
+  return new Response([": OPENROUTER PROCESSING\n\n", ...lines, "data: [DONE]\n\n"].join(""), {
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+/** OpenRouter сообщает, когда обнулится лимит, в миллисекундах. */
+const resetIn = (seconds: number) => ({ "x-ratelimit-reset": String(Date.now() + seconds * 1000) });
+
+function apiError(status: number, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify({ error: { code: status, message: "x" } }), {
     status,
-    headers: { "content-type": "application/json", "x-should-retry": "false" },
+    headers: { "content-type": "application/json", "x-should-retry": "false", ...headers },
   });
 }
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
-  vi.stubEnv("ANTHROPIC_BASE_URL", "http://model.test");
+  vi.stubEnv("OPENROUTER_API_KEY", "test-key");
 });
 
 afterEach(() => {
@@ -79,8 +59,9 @@ describe("summarizeMeeting", () => {
     await expect(summarizeMeeting("Аня подготовит макет.")).resolves.toEqual(ANSWER);
 
     const request = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
-    expect(request.messages[0].content).toContain("Аня подготовит макет.");
-    expect(request.output_config.format.type).toBe("json_schema");
+    expect(request.model).toMatch(/^deepseek\/.+:free$/);
+    expect(request.messages[1].content).toContain("Аня подготовит макет.");
+    expect(request.response_format.type).toBe("json_schema");
   });
 
   it("показывает ответ по мере готовности", async () => {
@@ -94,14 +75,24 @@ describe("summarizeMeeting", () => {
     expect(steps.at(-1)).toEqual({ summary: ANSWER.summary, tasks: ANSWER.tasks });
   });
 
+  it("понимает ответ, даже если модель добавила вокруг него лишнее", async () => {
+    const answer = "Вот итоги:\n```json\n" + JSON.stringify(ANSWER) + "\n```";
+    fetchMock.mockResolvedValue(modelReply(answer));
+
+    await expect(summarizeMeeting("Аня подготовит макет.")).resolves.toEqual(ANSWER);
+  });
+
   it.each([
-    ["отказ модели", () => modelReply(null, "refusal"), "refused"],
-    ["обрезанный ответ", () => modelReply('{"summary": "Кома', "max_tokens"), "bad_answer"],
-    ["ответ не по схеме", () => modelReply('{"summary": 1}', "schema_enforcement_failed"), "bad_answer"],
-    ["пустой ответ", () => modelReply(null), "bad_answer"],
+    ["отказ модели", () => modelReply("", "content_filter"), "refused"],
+    ["обрезанный ответ", () => modelReply('{"summary": "Кома', "length"), "bad_answer"],
+    ["ответ не по схеме", () => modelReply('{"summary": 1}'), "bad_answer"],
+    ["пустой ответ", () => modelReply(""), "bad_answer"],
     ["неверный ключ", () => apiError(401), "not_configured"],
-    ["лимит запросов", () => apiError(429), "busy"],
-    ["перегрузка", () => apiError(529), "busy"],
+    ["модель убрали", () => apiError(404), "not_configured"],
+    ["лимит на минуту", () => apiError(429, resetIn(40)), "busy"],
+    ["лимит на день", () => apiError(429, resetIn(6 * 3600)), "daily_limit"],
+    ["лимит у самой модели", () => apiError(429), "busy"],
+    ["перегрузка", () => apiError(503), "busy"],
     ["сбой на стороне модели", () => apiError(500), "unexpected"],
   ])("превращает сбой в понятную ошибку: %s", async (_name, reply, code) => {
     fetchMock.mockImplementation(async () => reply());
@@ -110,20 +101,21 @@ describe("summarizeMeeting", () => {
   });
 
   it("узнаёт перегрузку, даже если она случилась посреди ответа", async () => {
-    const start = (await modelReply('{"summary":"Нач').text()).split("event: content_block_stop")[0];
-    const error = { type: "error", error: { type: "overloaded_error", message: "Overloaded" } };
-    fetchMock.mockImplementation(
-      async () =>
-        new Response(`${start}event: error\ndata: ${JSON.stringify(error)}\n\n`, {
-          headers: { "content-type": "text/event-stream" },
-        }),
+    fetchMock.mockImplementation(async () =>
+      stream([
+        { choices: [{ index: 0, delta: { content: '{"summary":"Нач' }, finish_reason: null }] },
+        {
+          error: { code: 502, message: "Provider disconnected unexpectedly" },
+          choices: [{ index: 0, delta: { content: "" }, finish_reason: "error" }],
+        },
+      ]),
     );
 
     await expect(summarizeMeeting("Текст")).rejects.toMatchObject({ code: "busy" });
   });
 
   it("без ключа не обращается к модели", async () => {
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("OPENROUTER_API_KEY", "");
 
     await expect(summarizeMeeting("Текст")).rejects.toMatchObject({ code: "not_configured" });
     expect(fetchMock).not.toHaveBeenCalled();

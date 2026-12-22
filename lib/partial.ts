@@ -10,7 +10,8 @@ const partialSchema = meetingSummarySchema.partial();
  * пропускаем: полусловом она только запутает.
  * null означает, что показывать пока нечего.
  */
-export function readPartial(json: string): MeetingSummary | null {
+export function readPartial(answer: string): MeetingSummary | null {
+  const json = cutJson(answer);
   const lastTaskEnd = json.lastIndexOf("}") + 1;
 
   return (
@@ -19,6 +20,12 @@ export function readPartial(json: string): MeetingSummary | null {
     tryRead(`${json}]}`) ?? // список задач только начался
     tryRead(`${json}"}`) // идёт резюме
   );
+}
+
+/** Некоторые модели добавляют вокруг JSON пояснения или кавычки ```. Оставляем только сам JSON. */
+export function cutJson(answer: string) {
+  const end = /```\s*$/.test(answer) ? answer.lastIndexOf("}") + 1 : answer.length;
+  return answer.slice(Math.max(0, answer.indexOf("{")), end);
 }
 
 function tryRead(json: string): MeetingSummary | null {

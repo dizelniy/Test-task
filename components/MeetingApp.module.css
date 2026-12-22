@@ -1,0 +1,76 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 96rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--page-x) clamp(1.5rem, 3vw, 2.5rem);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+}
+
+.title {
+  font-size: clamp(2.75rem, 8.5vw, 7rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.lead {
+  max-width: 25rem;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.45;
+}
+
+.lead mark {
+  padding: 0.1em 0.15em;
+  background: var(--marker);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Когда появился текст для чтения, название уступает ему место. */
+.page:not([data-status="editing"]) .header {
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.page:not([data-status="editing"]) .title {
+  font-size: 1.75rem;
+  letter-spacing: -0.04em;
+}
+
+.startOver {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.startOver:hover {
+  text-decoration-thickness: 2px;
+}
+
+.workspace {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+@media (min-width: 60rem) {
+  .page:not([data-status="editing"]) .workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

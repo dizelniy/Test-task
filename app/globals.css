@@ -1,0 +1,78 @@
+:root {
+  /* Бутылочно-зелёные чернила, холодный стол, белый лист и розовый маркер. */
+  --ink: #12382b;
+  --ink-soft: #4b6555;
+  --desk: #dfe8e2;
+  --desk-line: #b9c9bf;
+  --sheet: #ffffff;
+  --marker: #ffcfe2;
+  --marker-strong: #ff8fbd;
+  --alert: #a3231f;
+
+  --ui: var(--font-ui), system-ui, sans-serif;
+  --speech: var(--font-speech), Georgia, serif;
+
+  --page-x: clamp(1rem, 4vw, 4rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--desk);
+  color: var(--ink);
+  font: 400 1rem / 1.5 var(--ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marker-strong);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--marker-strong);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

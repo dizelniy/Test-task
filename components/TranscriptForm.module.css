@@ -1,0 +1,92 @@
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 24rem;
+  background: var(--sheet);
+  border-radius: 0.375rem;
+}
+
+.sheet:focus-within {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.label {
+  padding: 1.25rem clamp(1.25rem, 3vw, 2.5rem) 0;
+  font-weight: 600;
+}
+
+.field {
+  flex: 1;
+  width: 100%;
+  min-height: 14rem;
+  padding: 0.75rem clamp(1.25rem, 3vw, 2.5rem) 1.5rem;
+  border: 0;
+  background: none;
+  font: 400 1.1875rem / 1.6 var(--speech);
+  resize: none;
+}
+
+.field:focus {
+  outline: none;
+}
+
+.field::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem clamp(1rem, 2vw, 1.25rem);
+  border-top: 1px solid var(--desk);
+}
+
+.message {
+  flex: 1 1 18rem;
+  padding-left: clamp(0.25rem, 1vw, 1.25rem);
+  color: var(--alert);
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+.example {
+  padding: 0.75rem 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+.example:hover {
+  text-decoration-thickness: 2px;
+}
+
+.submit {
+  padding: 0.875rem 1.75rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.submit:hover {
+  background: #1d5241;
+}
+
+@media (max-width: 40rem) {
+  .submit {
+    flex: 1 1 100%;
+  }
+
+  .message:empty {
+    display: none;
+  }
+}

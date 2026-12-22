@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { splitByQuotes, type Range } from "@/lib/quotes";
 import { findSpeakers, SPEAKER_AT_LINE_START } from "@/lib/speakers";
+import { useCalmWater, useShoreClip } from "@/lib/use-sea";
 import { Speakers } from "./Speakers";
 import styles from "./TranscriptView.module.css";
 import ui from "./ui.module.css";
@@ -9,24 +10,25 @@ type Props = {
   text: string;
   quotes: (Range | null)[];
   activeTask: number | null;
-  /** Модель читает текст или пишет ответ. */
+  /** Модель ещё пишет ответ. */
   isLoading: boolean;
   onActivate: (task: number) => void;
   onEdit: (text: string) => void;
   onRename: (from: string, to: string) => void;
 };
 
-/** Расшифровка в режиме чтения: фразы, из которых взяты задачи, выделены маркером. */
+/** Разговор в режиме чтения: фразы, из которых взяты задачи, выделены. */
 export const TranscriptView = memo(function TranscriptView(props: Props) {
   const { text, quotes, activeTask, isLoading, onActivate, onEdit, onRename } = props;
+  const talk = useShoreClip<HTMLElement>("sea");
+  useCalmWater(() => talk.current!.getBoundingClientRect());
   const segments = splitByQuotes(text, quotes);
-  const hasQuotes = quotes.some(Boolean);
   const speakers = useMemo(() => findSpeakers(text), [text]);
 
   return (
-    <section data-dry className={styles.sheet} aria-label="Расшифровка встречи">
+    <section ref={talk} className={styles.talk} aria-label="Расшифровка встречи">
       <div className={styles.bar}>
-        <h2 className={styles.heading}>Расшифровка</h2>
+        <h2 className={styles.heading}>Разговор</h2>
         {!isLoading && (
           <button type="button" className={ui.link} onClick={() => onEdit(text)}>
             Изменить текст
@@ -36,14 +38,7 @@ export const TranscriptView = memo(function TranscriptView(props: Props) {
 
       {!isLoading && speakers.length > 1 && <Speakers speakers={speakers} onRename={onRename} />}
 
-      <div
-        id="transcript-scroll"
-        className={styles.text}
-        data-reading={isLoading && !hasQuotes}
-        data-dry-text={hasQuotes || !isLoading}
-        tabIndex={0}
-      >
-        {!text && <p>Здесь появится текст записи.</p>}
+      <div id="transcript-scroll" className={styles.text} tabIndex={0}>
         {segments.map((segment, i) => {
           if (segment.tasks.length === 0) return <Speech key={i} text={segment.text} />;
 
@@ -65,6 +60,20 @@ export const TranscriptView = memo(function TranscriptView(props: Props) {
           );
         })}
       </div>
+
+      {!isLoading && (
+        <button
+          type="button"
+          className={`${ui.quiet} ${styles.back}`}
+          onClick={() => {
+            const task = document.getElementById(`task-quote-${activeTask}`);
+            if (task) task.scrollIntoView({ block: "center" });
+            else scrollTo({ top: 0 });
+          }}
+        >
+          К задачам
+        </button>
+      )}
     </section>
   );
 });

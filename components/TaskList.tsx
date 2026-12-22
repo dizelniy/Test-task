@@ -142,7 +142,7 @@ export function TaskList({ tasks, quotes, activeTask, isStreaming, onActivate, o
             />
           </div>
         ) : (
-          <button type="button" className={styles.add} onClick={() => setIsAdding(true)}>
+          <button type="button" className={`${ui.quiet} ${styles.add}`} onClick={() => setIsAdding(true)}>
             <Icon name="plus" /> Добавить задачу
           </button>
         ))}

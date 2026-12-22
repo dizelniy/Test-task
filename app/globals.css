@@ -1,22 +1,21 @@
 :root {
-  /* Синее — это вода, розовое — то, что после неё осталось, как соль. */
-  --ink: #0e1c54;
-  --ink-soft: #4b5684;
-  --salt: #ffdbe7;
-  --sheet: #ffffff;
-  --foam: #e6efff;
-  --foam-deep: #cfe0ff;
-  --water: #145ce2;
-  --marker: #ffcadd;
-  --marker-strong: #ff86b4;
-  --marker-hot: #ff6fa5;
-  --alert: #b3161c;
+  /* Песок, море и один тёплый цвет для главной кнопки. */
+  --ink: #0b3440;
+  --ink-soft: #35555d;
+  --sand: #f4ece2;
+  --sheet: #fff;
+  --plate: rgb(255 255 255 / 0.62);
+  --tint: rgb(11 52 64 / 0.08);
+  --tint-strong: rgb(11 52 64 / 0.15);
+  --line: rgb(11 52 64 / 0.16);
+  --sea: #0a7285;
+  --coral: #ff6846;
+  --coral-hot: #ff5630;
+  --alert: #a82408;
 
-  --display: var(--font-display), system-ui, sans-serif;
-  --ui: var(--font-ui), system-ui, sans-serif;
-  --speech: var(--font-speech), Georgia, serif;
-
-  --page-x: clamp(1rem, 4vw, 4rem);
+  --page-x: clamp(1.125rem, 4.4vw, 5rem);
+  --page-y: clamp(1rem, 3.4dvh, 2.25rem);
+  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
 
   /* Плавно переезжают только задачи, остальная страница не мигает. */
   view-transition-name: none;
@@ -30,23 +29,30 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--sand);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--salt);
   color: var(--ink);
-  font: 400 1rem / 1.5 var(--ui);
+  font: 500 1.0625rem / 1.5 var(--font-wix), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3,
-p {
+p,
+ul,
+ol {
   margin: 0;
   padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
 }
 
 button,
@@ -60,9 +66,11 @@ button {
   cursor: pointer;
 }
 
+/* Тёмная рамка видна на песке, а светлая вокруг неё — на воде. */
 :focus-visible {
-  outline: 3px solid var(--marker-strong);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
+  box-shadow: 0 0 0 8px rgb(255 255 255 / 0.75);
 }
 
 .visually-hidden {
@@ -75,7 +83,8 @@ button {
 }
 
 ::selection {
-  background: var(--marker-strong);
+  background: var(--coral);
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {

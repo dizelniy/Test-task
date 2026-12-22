@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { MeetingSummary } from "@/lib/schema";
-import { readShareLink } from "@/lib/share";
-import { water } from "@/lib/water";
-import { CopyButton } from "./CopyButton";
-import { TaskText } from "./TaskText";
-import { WaterCanvas } from "./WaterCanvas";
+import { useEffect, useRef, useState } from "react";
 import { summaryToText } from "@/lib/format";
+import type { MeetingSummary } from "@/lib/schema";
+import { sea } from "@/lib/sea";
+import { readShareLink } from "@/lib/share";
+import { useShoreClip, useShoreline } from "@/lib/use-sea";
+import { CopyButton } from "./CopyButton";
+import { SeaCanvas } from "./SeaCanvas";
+import { TaskText } from "./TaskText";
 import styles from "./SharedSummary.module.css";
 import ui from "./ui.module.css";
 
@@ -17,6 +18,8 @@ type Content = MeetingSummary | "loading" | "broken";
 /** Итоги, которыми поделились. Все данные лежат в самой ссылке (см. lib/share.ts). */
 export function SharedSummary() {
   const [content, setContent] = useState<Content>("loading");
+  const page = useShoreClip<HTMLElement>("sand");
+  const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const read = () => readShareLink(location.hash).then((result) => setContent(result ?? "broken"));
@@ -25,20 +28,21 @@ export function SharedSummary() {
     return () => removeEventListener("hashchange", read);
   }, []);
 
-  useEffect(() => {
-    const settle = () => water.moveTo(innerHeight - 56, 0.45);
-    settle();
-    addEventListener("resize", settle);
-    return () => removeEventListener("resize", settle);
-  }, []);
+  useShoreline(
+    () =>
+      sea.isWide
+        ? page.current!.getBoundingClientRect().right + 60
+        : end.current!.getBoundingClientRect().top + 50,
+    0.9,
+  );
 
   return (
     <>
-      <WaterCanvas />
-      <main className={styles.page}>
+      <SeaCanvas />
+      <main ref={page} className={styles.page}>
         <header className={styles.header}>
           <p className={styles.logo}>Сухой остаток</p>
-          <Link href="/" className={ui.primary}>
+          <Link href="/" className={ui.quiet}>
             Разобрать свою встречу
           </Link>
         </header>
@@ -57,10 +61,10 @@ export function SharedSummary() {
             <section className={styles.block}>
               <h1 className={styles.heading}>Резюме встречи</h1>
               <p className={styles.summary}>{content.summary}</p>
-              <CopyButton text={summaryToText(content)} className={`${ui.quiet} ${styles.copy}`} />
+              <CopyButton text={summaryToText(content)} className={ui.quiet} />
             </section>
             <section className={styles.block}>
-              <h2 className={styles.subheading}>Задачи</h2>
+              <h2 className={styles.heading}>Задачи</h2>
               {content.tasks.length === 0 ? (
                 <p className={styles.summary}>На встрече не обсуждали задачи.</p>
               ) : (
@@ -76,6 +80,7 @@ export function SharedSummary() {
           </>
         )}
       </main>
+      <div ref={end} className={styles.water} />
     </>
   );
 }

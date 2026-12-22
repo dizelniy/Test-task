@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Dela_Gothic_One, Onest } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// Тяжёлый Dela Gothic плавает в названии, Onest говорит от лица приложения,
-// а Literata — это речь участников встречи.
-const dela = Dela_Gothic_One({ subsets: ["cyrillic"], weight: "400", variable: "--font-display" });
-const onest = Onest({ subsets: ["cyrillic", "latin"], variable: "--font-ui" });
-
-// Literata лежит в проекте одним файлом. Google Fonts отдаёт кириллицу и пробелы в разных файлах,
+// Шрифт лежит в проекте одним файлом. Google Fonts отдаёт кириллицу и пробелы в разных файлах,
 // из-за этого длинный текст без абзацев рвётся на тысячи кусочков, и поле ввода тормозит.
-const literata = localFont({ src: "./fonts/literata.woff2", variable: "--font-speech" });
+const wix = localFont({ src: "./fonts/wix-madefor.woff2", variable: "--font-wix", weight: "400 800" });
 
 export const metadata: Metadata = {
   title: "Сухой остаток: резюме и задачи из расшифровки встречи",
@@ -19,12 +13,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffdbe7",
+  themeColor: "#f4ece2",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru" className={`${dela.variable} ${onest.variable} ${literata.variable}`}>
+    <html lang="ru" className={wix.variable}>
       <body>{children}</body>
     </html>
   );

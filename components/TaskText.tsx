@@ -4,28 +4,33 @@ import styles from "./TaskText.module.css";
 type Props = {
   task: MeetingTask;
   showAssignee?: boolean;
+  /** Кнопка рядом с ответственным. */
+  children?: React.ReactNode;
 };
 
 /** Сама задача: что сделать, кто отвечает и к какому сроку. */
-export function TaskText({ task, showAssignee = true }: Props) {
-  const assignee = showAssignee ? task.assignee : null;
-
+export function TaskText({ task, showAssignee = true, children }: Props) {
   return (
     <>
       <p className={styles.title}>
         <span>{task.title}</span>
       </p>
-      {(assignee || task.deadline) && (
-        <p className={styles.meta}>
-          {assignee && (
-            <span className={styles.person}>
+      <p className={styles.meta}>
+        {showAssignee &&
+          (task.assignee ? (
+            <b>
               <span className="visually-hidden">Отвечает: </span>
-              {assignee}
+              {task.assignee}
+            </b>
+          ) : (
+            <span>
+              {/* У задач, добавленных вручную, цитаты нет: о них на встрече не говорили. */}
+              {task.quote ? "Ответственного не назвали" : "Без ответственного"}
             </span>
-          )}
-          {task.deadline && <span>Срок: {task.deadline}</span>}
-        </p>
-      )}
+          ))}
+        {children}
+        {task.deadline && <span>Срок: {task.deadline}</span>}
+      </p>
     </>
   );
 }

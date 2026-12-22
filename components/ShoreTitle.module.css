@@ -1,0 +1,31 @@
+.title {
+  display: grid;
+  width: fit-content;
+  margin-left: -0.055em;
+  font-size: min(12.1vw, 13rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Поля внутри строки нужны, чтобы обрезка по берегу не задевала хвост у «у». */
+.title > span {
+  grid-area: 1 / 1;
+  margin-block: -0.12em;
+  padding-block: 0.12em;
+}
+
+/* Пока море не нарисовано, белая копия не нужна. */
+.wet {
+  clip-path: inset(100%);
+  color: #fff;
+  text-shadow: 0 0 0.22em rgb(3 79 107 / 0.45);
+}
+
+@media (max-width: 59.99rem) {
+  .title {
+    font-size: 13.6vw;
+  }
+}

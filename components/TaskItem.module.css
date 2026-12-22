@@ -1,35 +1,50 @@
 .task {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 1.625rem minmax(0, 1fr) auto;
   gap: 0 1rem;
-  padding: 1.125rem 1.125rem 1.25rem 1.25rem;
-  border-radius: 1.25rem;
-  background: var(--sheet);
+  padding: 0.8125rem 0.5rem 0.875rem var(--bleed);
+  border-radius: 0.875rem;
+  transition: background-color 0.2s;
+}
+
+.task[data-active="true"] {
+  background: var(--plate);
 }
 
 .task[data-editing] {
   display: block;
+  margin-block: 0.375rem;
+  padding: 1.25rem var(--bleed);
+  background: var(--sheet);
 }
 
 .check {
   appearance: none;
+  position: relative;
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.625rem;
+  height: 1.625rem;
   margin: 0;
-  border: 2px solid var(--water);
+  border: 2px solid var(--ink);
   border-radius: 50%;
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
+/* Попасть пальцем должно быть легко, поэтому кнопка больше, чем кажется. */
+.check::before {
+  content: "";
+  position: absolute;
+  inset: -0.6875rem;
+}
+
 .check:hover:enabled {
-  background: var(--foam-deep);
+  background: var(--tint-strong);
 }
 
 .check:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -41,56 +56,65 @@
   border: solid #fff;
   border-width: 0 2.5px 2.5px 0;
   transform: rotate(45deg) scale(0);
-  transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  transition: transform 0.25s var(--spring);
 }
 
 .check:checked,
 .check:checked:hover {
-  background: var(--water);
+  background: var(--ink);
 }
 
 .check:checked::after {
   transform: rotate(45deg) scale(1);
 }
 
-/* Цитата выглядит так же, как выделенная фраза в расшифровке: это одно и то же место. */
 .quote {
-  display: -webkit-box;
-  width: fit-content;
+  display: block;
   max-width: 100%;
   overflow: hidden;
-  margin-top: 0.75rem;
-  padding: 0.1875rem 0.5rem 0.25rem;
+  margin: 0.125rem 0 0 -0.375rem;
+  padding: 0.125rem 0.375rem;
   border: 0;
   border-radius: 0.375rem;
-  background: var(--marker);
-  color: var(--ink);
-  font: 400 1rem / 1.45 var(--speech);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1rem;
   text-align: left;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  transition: background-color 0.15s;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 0.2s;
 }
 
-.quote:hover,
+.quote:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* Та же белая плашка, что у фразы в разговоре: это одно и то же место. */
 .task[data-active="true"] .quote {
-  background: var(--marker-strong);
+  background: #fff;
+  color: var(--ink);
 }
 
 .warning {
-  margin-top: 0.5rem;
   color: var(--alert);
+  font-weight: 600;
 }
 
 .actions {
   display: flex;
-  margin: -0.375rem -0.375rem 0 0;
+  margin-top: -0.5rem;
+  color: var(--ink-soft);
+}
+
+.actions button:hover {
+  color: var(--ink);
 }
 
 @media (max-width: 29.99rem) {
   .task {
     gap: 0 0.75rem;
-    padding: 1rem;
   }
 
   .actions {

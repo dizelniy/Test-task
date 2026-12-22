@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
-import { water } from "@/lib/water";
+import { sea } from "@/lib/sea";
 import styles from "./Recorder.module.css";
 import ui from "./ui.module.css";
 
@@ -12,7 +12,7 @@ type Props = {
   onError: (message: string) => void;
 };
 
-/** Записывает встречу с микрофона. От голоса по воде идут волны. */
+/** Записывает встречу с микрофона. От голоса по воде идут круги. */
 export function Recorder({ onDone, onCancel, onError }: Props) {
   const bars = useRef<HTMLDivElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -115,7 +115,7 @@ export function Recorder({ onDone, onCancel, onError }: Props) {
   );
 }
 
-/** Полоски показывают громкость за последние секунды, а вода качается вместе с голосом. */
+/** Полоски показывают громкость за последние секунды, а по воде от голоса расходятся круги. */
 function showVoice(stream: MediaStream, bars: HTMLElement) {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
@@ -133,7 +133,9 @@ function showVoice(stream: MediaStream, bars: HTMLElement) {
     levels.forEach((value, i) => {
       (bars.children[i] as HTMLElement).style.scale = `1 ${0.06 + value * 0.94}`;
     });
-    if (level > 0.08) water.push(Math.random() * water.width, -level * 30);
+    if (level > 0.15 && Math.random() < 0.3) {
+      sea.touch(Math.random() * sea.width, Math.random() * sea.height, level);
+    }
   }, 80);
 
   return () => {

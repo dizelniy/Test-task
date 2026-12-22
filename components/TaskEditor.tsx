@@ -7,17 +7,19 @@ import ui from "./ui.module.css";
 type Props = {
   /** Нет задачи — создаём новую. */
   task?: MeetingTask;
+  /** В какое поле сразу поставить курсор. */
+  startWith?: "title" | "assignee";
   onSave: (task: MeetingTask) => void;
   onCancel: () => void;
   onRemove?: () => void;
 };
 
-export function TaskEditor({ task, onSave, onCancel, onRemove }: Props) {
+export function TaskEditor({ task, startWith = "title", onSave, onCancel, onRemove }: Props) {
   const [error, setError] = useState(false);
   const titleId = useId();
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Внизу экрана плещется лужа. Без прокрутки кнопки формы оказались бы под водой.
+  // Форма выше самой задачи, и её кнопки могут оказаться за нижним краем экрана.
   useEffect(() => {
     formRef.current!.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, []);
@@ -66,7 +68,7 @@ export function TaskEditor({ task, onSave, onCancel, onRemove }: Props) {
           className={styles.input}
           defaultValue={task?.title}
           placeholder="Что нужно сделать"
-          autoFocus
+          autoFocus={startWith === "title"}
           aria-invalid={error}
         />
       </div>
@@ -76,6 +78,7 @@ export function TaskEditor({ task, onSave, onCancel, onRemove }: Props) {
           name="assignee"
           className={styles.input}
           defaultValue={task?.assignee ?? ""}
+          autoFocus={startWith === "assignee"}
           placeholder="Не назвали"
           autoComplete="off"
         />
@@ -98,7 +101,7 @@ export function TaskEditor({ task, onSave, onCancel, onRemove }: Props) {
       )}
 
       <div className={styles.actions}>
-        <button type="submit" className={`${ui.quiet} ${styles.save}`}>
+        <button type="submit" className={ui.solid}>
           Сохранить
         </button>
         <button type="button" className={ui.quiet} onClick={onCancel}>

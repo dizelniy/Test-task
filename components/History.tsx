@@ -40,7 +40,7 @@ export function History({ meetings, onOpen }: Props) {
             </button>
             <button
               type="button"
-              className={styles.remove}
+              className={`${ui.icon} ${styles.remove}`}
               title="Удалить"
               aria-label={`Удалить встречу: ${dateFormat.format(meeting.id)}`}
               onClick={() => removeMeeting(meeting.id)}

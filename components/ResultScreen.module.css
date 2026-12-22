@@ -1,0 +1,70 @@
+.page {
+  max-width: 120rem;
+  margin: 0 auto;
+}
+
+.sand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: clamp(1.5rem, 3.4dvh, 2.25rem);
+  min-width: 0;
+  padding: var(--page-y) var(--page-x) 3rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 2.75rem;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.water {
+  min-width: 0;
+  color: #fff;
+}
+
+@media (max-width: 29.99rem) {
+  .logo {
+    font-size: 1.25rem;
+  }
+}
+
+/* На телефоне разговор идёт под итогами, и до конца страницы тянется море. */
+@media (max-width: 59.99rem) {
+  .water {
+    min-height: 100dvh;
+    padding: 6.5rem var(--page-x) 1.25rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 54rem) minmax(0, 34%);
+    justify-content: space-between;
+    column-gap: clamp(7rem, 13vw, 13rem);
+    padding-inline: var(--page-x);
+  }
+
+  .sand {
+    padding-inline: 0;
+  }
+
+  .water {
+    position: sticky;
+    top: 0;
+    max-width: 38rem;
+    height: 100dvh;
+    padding-block: var(--page-y) 0;
+  }
+}

@@ -4,7 +4,7 @@ import { prefersReducedMotion } from "./motion";
 const GAP = 170;
 let lastFlight = 0;
 
-/** Фраза вылетает из расшифровки и превращается в задачу. */
+/** Фраза вылетает из разговора и превращается в задачу. */
 export function flyFromTranscript(item: HTMLElement, index: number) {
   if (prefersReducedMotion()) return;
 
@@ -40,6 +40,8 @@ export function flyFromTranscript(item: HTMLElement, index: number) {
     top: `${to.top}px`,
     width: `${to.width}px`,
     margin: "0",
+    background: "#fff",
+    color: "var(--ink)",
     zIndex: "5",
     pointerEvents: "none",
   });

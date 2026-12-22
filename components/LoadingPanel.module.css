@@ -1,66 +1,95 @@
 .panel {
+  position: fixed;
+  inset: 0;
   display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 1.5rem;
-  min-width: 0;
-  padding-top: clamp(0rem, 6dvh, 4rem);
-}
-
-.stage {
-  --line: 0px;
-  display: grid;
-}
-
-/* Две одинаковые копии надписи лежат друг на друге и обрезаны по линии воды. */
-.copy {
-  grid-area: 1 / 1;
-  padding: 0.5rem 0;
-}
-
-.dry {
-  color: var(--ink);
-  clip-path: inset(0 0 calc(100% - var(--line)) 0);
-}
-
-.wet {
+  place-content: center;
+  overflow: hidden;
+  padding: var(--page-x);
   color: #fff;
-  clip-path: inset(var(--line) 0 0 0);
+}
+
+.status {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  max-width: 40rem;
+  text-align: center;
+  animation: surface 0.4s 0.3s ease-out backwards;
+}
+
+/* Надпись всплывает, когда лист с текстом уже утонул. */
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }
 
 .title {
-  font: 400 clamp(2.75rem, 6.4vw, 6.5rem) / 0.98 var(--display);
-  letter-spacing: -0.03em;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
 }
 
 .text {
-  margin-top: 2rem;
   max-width: 27rem;
-  font-size: 1.25rem;
-  text-wrap: pretty;
+  margin: 1rem auto 0;
+  font-size: 1.1875rem;
+  text-wrap: balance;
 }
 
 .elapsed {
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.cancel {
-  padding: 0.75rem 1.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--sheet);
+.status .cancel {
+  margin-top: 1.25rem;
+  background: #fff;
+}
+
+.status .cancel:hover {
+  background: #dff3f1;
+}
+
+.words {
+  position: absolute;
+  inset: 0;
+}
+
+/* Слово сдвинуто влево на ту же долю своей ширины, поэтому не вылезает за край экрана. */
+.words span {
+  position: absolute;
+  left: var(--x);
+  translate: calc(-1 * var(--x)) 0;
   font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  animation: dissolve 6s ease-in-out infinite;
 }
 
-.cancel:hover {
-  background: var(--foam);
+@keyframes dissolve {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  25%,
+  45% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translateY(-46px) scale(1.7);
+  }
 }
 
+/* На узком экране рядом с текстом места нет. */
 @media (max-width: 59.99rem) {
-  .panel {
-    order: -1;
-    padding-top: 0;
+  .words [data-beside="true"] {
+    display: none;
   }
 }

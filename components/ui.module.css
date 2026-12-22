@@ -1,5 +1,6 @@
-/* Кнопки проекта: одна главная, остальные тише. */
+/* Кнопки проекта: одна главная на экран, остальные тише. */
 .primary,
+.solid,
 .quiet,
 .icon {
   display: inline-flex;
@@ -8,58 +9,72 @@
   gap: 0.5rem;
   border: 0;
   border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
   transition:
-    transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1),
+    transform 0.25s var(--spring),
     background-color 0.2s;
 }
 
 .primary {
-  padding: 1rem 1.75rem;
-  background: var(--marker-strong);
-  color: var(--ink);
+  min-height: 3.625rem;
+  padding: 0.5rem 1.875rem;
+  background: var(--coral);
+  color: #2b0f06;
   font-size: 1.125rem;
-  font-weight: 700;
 }
 
 .primary:hover {
-  background: var(--marker-hot);
-  transform: scale(1.04);
+  background: var(--coral-hot);
+  transform: translateY(-3px);
+}
+
+.solid,
+.quiet {
+  min-height: 2.75rem;
+  padding: 0.375rem 1.125rem;
+}
+
+.solid {
+  background: var(--ink);
+  color: #fff;
+}
+
+.solid:hover {
+  background: #14505f;
 }
 
 .quiet {
-  min-height: 2.75rem;
-  padding: 0.5rem 1.125rem;
-  background: var(--foam);
+  background: var(--tint);
   color: var(--ink);
-  font-weight: 600;
-  text-decoration: none;
 }
 
 .quiet:hover {
-  background: var(--foam-deep);
+  background: var(--tint-strong);
 }
 
 .icon {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   background: none;
-  color: var(--ink-soft);
+  color: inherit;
 }
 
 .icon:hover {
-  background: var(--foam);
-  color: var(--ink);
+  background: var(--tint);
 }
 
 .primary:active,
+.solid:active,
 .quiet:active,
 .icon:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .link {
-  padding: 0.25rem 0;
+  min-height: 2rem;
+  padding: 0.125rem 0;
   border: 0;
   background: none;
   font-weight: 600;

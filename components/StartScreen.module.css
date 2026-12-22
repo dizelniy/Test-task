@@ -1,0 +1,145 @@
+/* Первый экран помещается без прокрутки: название, подсказка на песке и лист для текста. */
+.start {
+  display: grid;
+  gap: clamp(0.75rem, 2dvh, 1.5rem) 3rem;
+  min-height: 100dvh;
+  max-width: 112rem;
+  margin: 0 auto;
+  padding: var(--page-y) var(--page-x);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  min-height: 0;
+}
+
+.lead {
+  font-size: clamp(1.1875rem, 1.5vw, 1.4375rem);
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+.sample {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.sample p {
+  font-weight: 600;
+}
+
+.sample li {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: 0 0.75rem;
+  line-height: 1.35;
+}
+
+.sample li + li {
+  margin-top: 0.75rem;
+}
+
+.sample li::before {
+  content: "";
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.sample span {
+  grid-column: 2;
+  color: var(--ink-soft);
+}
+
+.privacy {
+  max-width: 30rem;
+  margin-top: auto;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* Нажали кнопку: лист тонет, подсказки гаснут, а название смывает волна. */
+.start[data-leaving] {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.start[data-leaving] .aside > * {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.start[data-leaving] > form {
+  animation: sink 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+
+@keyframes sink {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(18px) scale(0.94);
+  }
+}
+
+@media (min-width: 60rem) {
+  .start {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 24rem) minmax(0, 46rem);
+    justify-content: space-between;
+    height: 100dvh;
+    min-height: 40rem;
+  }
+
+  .start > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .aside {
+    width: min(100%, 27vw);
+    padding-top: 0.75rem;
+  }
+
+  .start > form {
+    justify-self: end;
+    width: min(100%, 49vw);
+  }
+}
+
+/* На телефоне подсказка идёт перед полем, а прошлые встречи после него, уже в воде. */
+@media (max-width: 59.99rem) {
+  .start {
+    grid-template-rows: auto auto minmax(24rem, 1fr);
+  }
+
+  .aside {
+    display: contents;
+  }
+
+  .start > form {
+    order: 1;
+    margin-inline: calc(0.75rem - var(--page-x));
+  }
+
+  .sample {
+    display: none;
+  }
+
+  .aside > section,
+  .privacy {
+    order: 2;
+    color: #fff;
+  }
+
+  .aside > section {
+    padding-top: 1rem;
+  }
+
+  .privacy {
+    margin-top: 0.5rem;
+  }
+}

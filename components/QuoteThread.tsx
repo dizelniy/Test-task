@@ -4,6 +4,7 @@ import styles from "./QuoteThread.module.css";
 
 /** Нить от задачи к фразе, из которой она взята. */
 export function QuoteThread({ task }: { task: number }) {
+  const thread = useRef<SVGSVGElement>(null);
   const path = useRef<SVGPathElement>(null);
   const knot = useRef<SVGCircleElement>(null);
 
@@ -17,6 +18,9 @@ export function QuoteThread({ task }: { task: number }) {
       const source = document.getElementById(`quote-${task}`);
       const text = document.getElementById("transcript-scroll");
 
+      // Пока задачу правят, цитаты на экране нет, и нить прячется.
+      if (thread.current) thread.current.style.visibility = quote && source ? "" : "hidden";
+
       if (path.current && knot.current && quote && source && text) {
         const from = quote.getBoundingClientRect();
         const to = source.getBoundingClientRect();
@@ -26,7 +30,7 @@ export function QuoteThread({ task }: { task: number }) {
         const y2 = Math.min(Math.max(to.top + to.height / 2, window.top + 6), window.bottom - 20);
         const x1 = from.right + 4;
         const y1 = from.top + from.height / 2;
-        const x2 = window.left + 14;
+        const x2 = window.left - 12;
 
         // Нить натягивается и немного дрожит, пока не успокоится.
         const age = (now - start) / 1000;
@@ -48,7 +52,7 @@ export function QuoteThread({ task }: { task: number }) {
   }, [task]);
 
   return (
-    <svg className={styles.thread} aria-hidden="true">
+    <svg ref={thread} className={styles.thread} aria-hidden="true">
       <path ref={path} pathLength={1} className={styles.line} />
       <circle ref={knot} r={5} className={styles.knot} />
     </svg>

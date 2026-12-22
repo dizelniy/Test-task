@@ -1,32 +1,34 @@
 .section {
   display: grid;
-  gap: 1rem;
+  gap: 0.625rem;
 }
 
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: 0.375rem 1rem;
+  min-height: 2.75rem;
 }
 
 .heading {
-  font: 400 clamp(1.5rem, 2.6vw, 2.25rem) / 1.15 var(--display);
-  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
 .progress {
   color: var(--ink-soft);
-  font-weight: 600;
 }
 
 .switch {
   display: flex;
   margin: 0;
-  padding: 0.25rem;
+  padding: 0.1875rem;
   border: 0;
   border-radius: 999px;
-  background: var(--sheet);
+  background: var(--tint);
 }
 
 @media (min-width: 30rem) {
@@ -40,34 +42,27 @@
   border-radius: 999px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color 0.2s,
-    color 0.2s;
+  transition: background-color 0.2s;
 }
 
 .option:has(:checked) {
-  background: var(--ink);
-  color: #fff;
+  background: var(--sheet);
 }
 
 .option:has(:focus-visible) {
-  outline: 3px solid var(--water);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
 
+/* Строки выступают за край колонки: текст стоит ровно, а подсветке есть место. */
 .tasks {
+  --bleed: 1rem;
   display: grid;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin: 0 calc(-1 * var(--bleed));
 }
 
 .waiting,
 .empty {
-  padding: 1.25rem 1.5rem;
-  border-radius: 1.25rem;
-  background: var(--sheet);
   font-size: 1.1875rem;
 }
 
@@ -82,68 +77,47 @@
   }
 }
 
-.person {
-  display: grid;
-  gap: 0.75rem;
-}
-
 .person + .person {
   margin-top: 1rem;
 }
 
 .name {
-  font-size: 1.375rem;
+  font-size: 1.1875rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .copy {
   margin-left: auto;
-  background: none;
-}
-
-.copy:hover {
-  background: var(--sheet);
 }
 
 .editor {
   padding: 1.25rem;
-  border-radius: 1.25rem;
+  border-radius: 0.875rem;
   background: var(--sheet);
 }
 
-.add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.875rem;
-  border: 2px dashed var(--marker-strong);
-  border-radius: 1.25rem;
+.section .add {
+  justify-self: start;
+  margin-left: -0.5rem;
   background: none;
-  font-weight: 600;
-}
-
-.add:hover {
-  border-style: solid;
-  background: var(--marker);
 }
 
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 6.5rem;
+  bottom: 2rem;
   z-index: 5;
   display: flex;
   align-items: baseline;
   gap: 1.25rem;
-  padding: 0.625rem 1.5rem;
+  padding: 0.5rem 1.5rem;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
   white-space: nowrap;
   transform: translateX(-50%);
-  animation: float-up 0.35s cubic-bezier(0.2, 1.4, 0.5, 1);
+  animation: float-up 0.35s var(--spring);
 }
 
 @keyframes float-up {

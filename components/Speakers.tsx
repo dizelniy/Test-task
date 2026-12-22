@@ -18,7 +18,7 @@ export function Speakers({ speakers, onRename }: Props) {
   }
 
   return (
-    <section className={styles.panel} aria-label="Кто говорил">
+    <section aria-label="Кто говорил">
       <ul className={styles.list}>
         {speakers.map(({ name, isUnknown }) => (
           <li key={name}>

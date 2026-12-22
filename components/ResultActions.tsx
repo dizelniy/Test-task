@@ -30,10 +30,10 @@ export function ResultActions({ meeting }: { meeting: Meeting }) {
 
   return (
     <div className={styles.actions}>
-      <button type="button" className={`${ui.quiet} ${styles.action}`} onClick={share}>
+      <button type="button" className={ui.solid} onClick={share}>
         <Icon name="link" /> Поделиться
       </button>
-      <CopyButton text={summaryToText(meeting)} className={`${ui.quiet} ${styles.action}`} />
+      <CopyButton text={summaryToText(meeting)} className={ui.quiet} />
       <DownloadMenu meeting={meeting} />
 
       <p className={styles.note} role="status">
@@ -90,7 +90,7 @@ function DownloadMenu({ meeting }: { meeting: Meeting }) {
     >
       <button
         type="button"
-        className={`${ui.quiet} ${styles.action}`}
+        className={ui.quiet}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
       >

@@ -3,7 +3,8 @@ import { EXAMPLE_TRANSCRIPT } from "@/lib/example";
 import { acceptedFiles, isRecording, readTranscriptFile } from "@/lib/files";
 import { countWords, withNoun } from "@/lib/format";
 import { MAX_TRANSCRIPT_LENGTH } from "@/lib/schema";
-import { water } from "@/lib/water";
+import { sea } from "@/lib/sea";
+import { usePageInput } from "@/lib/use-page-input";
 import { Icon } from "./Icon";
 import { Recorder } from "./Recorder";
 import { RecordingCard } from "./RecordingCard";
@@ -29,7 +30,6 @@ export function TranscriptForm(props: Props) {
   const { value, recording, canTranscribe, error, canRetry, onChange, onRecording } = props;
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [isListening, setIsListening] = useState(false);
 
   const words = countWords(value);
@@ -40,8 +40,8 @@ export function TranscriptForm(props: Props) {
       : error;
 
   function change(text: string) {
-    // Вставили сразу много текста: он плюхается в воду.
-    if (text.length - value.length > 40) makeWaves();
+    // Вставили сразу много текста: на берег накатывает волна.
+    if (text.length - value.length > 40) sea.surge(0.3);
     onChange(text);
   }
 
@@ -51,12 +51,10 @@ export function TranscriptForm(props: Props) {
     props.onSubmit();
   }
 
-  async function openFile(file: File | undefined) {
-    if (!file) return;
-
+  async function openFile(file: File) {
     if (isRecording(file)) {
       if (canTranscribe) {
-        makeWaves();
+        sea.surge(0.3);
         onRecording(file);
       } else {
         props.onError("Расшифровка записей не подключена. Вставьте текст встречи или откройте файл с ним.");
@@ -72,26 +70,24 @@ export function TranscriptForm(props: Props) {
     }
   }
 
+  const isDragging = usePageInput({
+    onFile: (file) => {
+      if (!isListening) openFile(file);
+    },
+    onText: (text) => {
+      if (isListening) return;
+      change([value.trimEnd(), text].filter(Boolean).join("\n\n"));
+      field.current?.focus();
+    },
+  });
+
   return (
     <form
-      data-dry
       className={styles.sheet}
       data-dragging={isDragging}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
-      }}
-      onDragOver={(event) => {
-        event.preventDefault();
-        setIsDragging(true);
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsDragging(false);
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        setIsDragging(false);
-        openFile(event.dataTransfer.files[0]);
       }}
     >
       {isListening ? (
@@ -112,13 +108,26 @@ export function TranscriptForm(props: Props) {
             <label className={styles.label} htmlFor="transcript">
               Текст встречи
             </label>
-            {words > 0 && (
+            {words > 0 ? (
               <span className={styles.amount}>
                 {withNoun(words, ["слово", "слова", "слов"])}
                 <button type="button" className={ui.link} onClick={() => onChange("")}>
                   Очистить
                 </button>
               </span>
+            ) : (
+              !recording && (
+                <button
+                  type="button"
+                  className={ui.link}
+                  onClick={() => {
+                    change(EXAMPLE_TRANSCRIPT);
+                    field.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Взять пример
+                </button>
+              )
             )}
           </div>
 
@@ -136,7 +145,7 @@ export function TranscriptForm(props: Props) {
             placeholder={
               recording
                 ? "Можно добавить заметки к записи: имена участников, темы"
-                : `Вставьте сюда расшифровку или добавьте файл${canTranscribe ? ": текст, аудио или видео" : ""}`
+                : `Вставьте расшифровку или добавьте файл: ${canTranscribe ? "текст, аудио или видео" : "текст, Word или субтитры"}`
             }
             aria-invalid={Boolean(message)}
             aria-describedby="transcript-message"
@@ -164,25 +173,13 @@ export function TranscriptForm(props: Props) {
                   <Icon name="mic" /> Записать
                 </button>
               )}
-              {!value && !recording && (
-                <button
-                  type="button"
-                  className={ui.quiet}
-                  onClick={() => {
-                    change(EXAMPLE_TRANSCRIPT);
-                    field.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  <Icon name="spark" /> Взять пример
-                </button>
-              )}
               <input
                 ref={picker}
                 type="file"
                 accept={acceptedFiles(canTranscribe)}
                 hidden
                 onChange={(event) => {
-                  openFile(event.target.files?.[0]);
+                  if (event.target.files?.[0]) openFile(event.target.files[0]);
                   event.target.value = "";
                 }}
               />
@@ -197,12 +194,4 @@ export function TranscriptForm(props: Props) {
       {isDragging && <p className={styles.drop}>Отпустите файл</p>}
     </form>
   );
-}
-
-function makeWaves() {
-  const count = Math.ceil(water.width / 240);
-  for (let i = 0; i < count; i++) {
-    const x = ((i + Math.random()) / count) * water.width;
-    setTimeout(() => water.splash(x, 26), Math.random() * 350);
-  }
 }

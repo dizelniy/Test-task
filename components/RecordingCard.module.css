@@ -2,10 +2,10 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  margin: 1rem clamp(1.25rem, 2.5vw, 2rem) 0;
+  margin: 1rem clamp(1.125rem, 2.2vw, 2rem) 0;
   padding: 1rem;
-  border-radius: 1rem;
-  background: var(--foam);
+  border-radius: 0.875rem;
+  background: var(--tint);
 }
 
 .sign {
@@ -15,7 +15,7 @@
   height: 3rem;
   flex: none;
   border-radius: 50%;
-  background: var(--water);
+  background: var(--sea);
   color: #fff;
   font-size: 1.125rem;
 }

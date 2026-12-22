@@ -1,109 +1,86 @@
-.sheet {
+/* Разговор лежит прямо в воде: она под ним темнеет и успокаивается (см. useShoreClip). */
+.talk {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  background: var(--sheet);
-  border-radius: 1.75rem;
-  overflow: hidden;
+  gap: 0.875rem;
+  height: 100%;
 }
 
 .bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0 1rem;
-  padding: 1.5rem clamp(1.25rem, 2.5vw, 2rem) 0.75rem;
+  min-height: 2.75rem;
 }
 
 .heading {
-  font-size: 1.375rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
 .text {
-  flex: 1;
-  overflow-y: auto;
-  max-height: 60dvh;
-  padding: 0.25rem clamp(1.25rem, 2.5vw, 2rem) 3rem;
-  font: 400 1.0625rem / 1.7 var(--speech);
+  padding-bottom: 3rem;
+  line-height: 1.62;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  transition: color 0.8s;
-  /* Растворение снизу подсказывает, что текст можно прокрутить. */
-  mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
-}
-
-/* Лишнее бледнеет, а фразы с задачами остаются яркими. */
-.text[data-dry-text="true"] {
-  color: var(--ink-soft);
-}
-
-/* Пока модель читает, по тексту сверху вниз идёт прозрачная волна. */
-.text[data-reading="true"] {
-  mask-image:
-    linear-gradient(#000 0 35%, rgb(0 0 0 / 0.2) 50%, #000 65% 100%),
-    linear-gradient(#000 calc(100% - 3rem), transparent);
-  mask-size:
-    100% 300%,
-    100% 100%;
-  mask-composite: intersect;
-  animation: read 2.4s linear infinite;
-}
-
-@keyframes read {
-  from {
-    mask-position:
-      0 100%,
-      0 0;
-  }
-  to {
-    mask-position:
-      0 0,
-      0 0;
-  }
 }
 
 .speaker {
-  color: var(--ink);
-  font: 600 0.95em / 1 var(--ui);
+  font-weight: 700;
 }
 
-/* Маркер ведут слева направо, поэтому фон растягивается по ширине. */
 .quote {
-  --color: var(--marker);
-  padding: 0.12em 0;
-  background: linear-gradient(var(--color) 0 0) no-repeat 0 0 / 100% 100%;
-  color: var(--ink);
-  animation: highlight 0.5s ease-out;
+  padding: 0.1em 0.2em;
+  border-radius: 0.3em;
+  background: rgb(255 255 255 / 0.17);
+  color: #fff;
+  font-weight: 600;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .quote[data-active="true"] {
-  --color: var(--marker-strong);
+  background: #fff;
+  color: var(--ink);
 }
 
-@keyframes highlight {
-  from {
-    background-size: 0 100%;
-  }
+/* На телефоне от фразы нужно как-то вернуться к задаче. */
+.talk .back {
+  position: sticky;
+  bottom: 1rem;
+  align-self: center;
+  background: #fff;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .text {
-    scroll-behavior: smooth;
-  }
+.talk .back:hover {
+  background: #dff3f1;
 }
 
 @media (min-width: 60rem) {
-  .sheet {
-    position: sticky;
-    top: 1.5rem;
-    align-self: start;
-    max-height: calc(100dvh - 12.5rem);
+  .text {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 1rem;
+    scrollbar-color: rgb(255 255 255 / 0.4) transparent;
+    /* Растворение снизу подсказывает, что текст можно прокрутить. */
+    mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
   }
 
+  .talk .back {
+    display: none;
+  }
+}
+
+@media (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
   .text {
-    max-height: none;
+    scroll-behavior: smooth;
   }
 }

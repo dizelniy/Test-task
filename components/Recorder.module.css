@@ -14,7 +14,10 @@
 }
 
 .time {
-  font: 400 clamp(4rem, 9vw, 8rem) / 1 var(--display);
+  font-size: clamp(4rem, 9vw, 7.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -30,7 +33,7 @@
   flex: 1;
   height: 100%;
   border-radius: 999px;
-  background: var(--water);
+  background: var(--sea);
   scale: 1 0.06;
   transition: scale 0.08s linear;
 }

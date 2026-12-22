@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.875rem;
-  scroll-margin-bottom: 9rem;
+  scroll-margin-bottom: 2rem;
 }
 
 .field {
@@ -22,8 +22,8 @@
   min-width: 0;
   padding: 0.625rem 0.875rem;
   border: 2px solid transparent;
-  border-radius: 0.75rem;
-  background: var(--foam);
+  border-radius: 0.625rem;
+  background: var(--tint);
   color: var(--ink);
   font-size: 1.0625rem;
   font-weight: 500;
@@ -37,8 +37,9 @@
 }
 
 .input:focus {
-  border-color: var(--water);
+  border-color: var(--ink);
   outline: none;
+  box-shadow: none;
 }
 
 .error {
@@ -53,12 +54,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.save,
-.save:hover {
-  background: var(--water);
-  color: #fff;
 }
 
 .remove {
